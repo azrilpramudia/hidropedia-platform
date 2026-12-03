@@ -35,7 +35,7 @@
 - [ ] Finalize the ERD and relationship rules.
 - [ ] Finalize endpoints and response formats.
 - [x] Choose an authentication approach (opaque server-side sessions).
-- [ ] Choose media storage.
+- [x] Choose media storage (S3-compatible API; Garage for local development).
 - [x] Define the MVP scope and deferred features.
 
 ### Deliverables
@@ -142,11 +142,11 @@ Recommended implementation order:
 
 ### 3.4 Media and Contact
 
-- [ ] Media upload validation.
-- [ ] Object storage integration.
-- [ ] Media listing/deletion rules.
-- [ ] Public contact submission.
-- [ ] Admin contact inbox.
+- [x] Media upload validation.
+- [x] Object storage integration.
+- [x] Media listing/deletion rules.
+- [x] Public contact submission.
+- [x] Admin contact inbox.
 
 ### Deliverables
 

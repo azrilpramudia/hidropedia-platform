@@ -8,11 +8,13 @@ import (
 	"github.com/azrilpramudia/hidropedia-platform/internal/handler/health"
 	"github.com/azrilpramudia/hidropedia-platform/internal/middleware"
 	"github.com/azrilpramudia/hidropedia-platform/internal/modules/auth"
+	"github.com/azrilpramudia/hidropedia-platform/internal/modules/contacts"
 	"github.com/azrilpramudia/hidropedia-platform/internal/modules/content"
+	"github.com/azrilpramudia/hidropedia-platform/internal/modules/media"
 	"github.com/gin-gonic/gin"
 )
 
-func New(logger *slog.Logger, allowedOrigins []string, healthHandler *health.Handler, authHandler *auth.HTTPHandler, contentHandler *content.HTTPHandler, sessionService middleware.SessionAuthenticator, secureCookies bool) (*gin.Engine, error) {
+func New(logger *slog.Logger, allowedOrigins []string, healthHandler *health.Handler, authHandler *auth.HTTPHandler, contentHandler *content.HTTPHandler, mediaHandler *media.HTTPHandler, contactHandler *contacts.HTTPHandler, sessionService middleware.SessionAuthenticator, secureCookies bool) (*gin.Engine, error) {
 	router := gin.New()
 	if err := router.SetTrustedProxies(nil); err != nil {
 		return nil, fmt.Errorf("configure trusted proxies: %w", err)
@@ -42,6 +44,8 @@ func New(logger *slog.Logger, allowedOrigins []string, healthHandler *health.Han
 	api.GET("/categories/:slug", contentHandler.CategoryDetail)
 	api.GET("/tags", contentHandler.PublicTags)
 	api.GET("/tags/:slug", contentHandler.TagDetail)
+	api.GET("/media/:id", mediaHandler.GetContent)
+	api.POST("/contacts", middleware.NewIPRateLimiter(5, 15*time.Minute).Middleware(), contactHandler.Submit)
 
 	admin := api.Group("/admin")
 	admin.Use(middleware.RequireAuthentication(sessionService, sessionCookieName, logger), middleware.RequireRole("admin"))
@@ -62,5 +66,13 @@ func New(logger *slog.Logger, allowedOrigins []string, healthHandler *health.Han
 	admin.POST("/tags", middleware.RequireCSRF(csrfCookieName), contentHandler.CreateTag)
 	admin.PATCH("/tags/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.UpdateTag)
 	admin.DELETE("/tags/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.DeleteTag)
+	admin.GET("/media", mediaHandler.List)
+	admin.GET("/media/:id", mediaHandler.Get)
+	admin.POST("/media", middleware.RequireCSRF(csrfCookieName), middleware.NewIPRateLimiter(60, time.Hour).Middleware(), mediaHandler.Upload)
+	admin.DELETE("/media/:id", middleware.RequireCSRF(csrfCookieName), mediaHandler.Delete)
+	admin.GET("/contacts", contactHandler.List)
+	admin.GET("/contacts/:id", contactHandler.Get)
+	admin.PATCH("/contacts/:id", middleware.RequireCSRF(csrfCookieName), contactHandler.UpdateStatus)
+	admin.DELETE("/contacts/:id", middleware.RequireCSRF(csrfCookieName), contactHandler.Delete)
 	return router, nil
 }

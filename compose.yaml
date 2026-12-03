@@ -26,6 +26,13 @@ services:
       DB_CONNECT_TIMEOUT: ${DB_CONNECT_TIMEOUT:-5s}
       DB_HEALTH_TIMEOUT: ${DB_HEALTH_TIMEOUT:-2s}
       SESSION_TTL: ${SESSION_TTL:-12h}
+      STORAGE_ENDPOINT: ${STORAGE_ENDPOINT:-http://garage:3900}
+      STORAGE_REGION: ${STORAGE_REGION:-garage}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-hidropedia-media}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-GK0123456789abcdef0123456789abcdef}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      MEDIA_PUBLIC_BASE_URL: ${MEDIA_PUBLIC_BASE_URL:-http://localhost:5000/api/v1/media}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-5242880}
     ports:
       - "${API_HOST_PORT:-5000}:8080"
     volumes:
@@ -34,6 +41,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      garage:
+        condition: service_healthy
+
+  garage:
+    image: dxflrs/garage:v2.6.0
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-GK0123456789abcdef0123456789abcdef}
+      GARAGE_DEFAULT_SECRET_KEY: ${STORAGE_SECRET_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      GARAGE_DEFAULT_BUCKET: ${STORAGE_BUCKET:-hidropedia-media}
+    expose:
+      - "3900"
+    volumes:
+      - ./infra/garage/garage.toml:/etc/garage.toml:ro
+      - garage_data:/var/lib/garage
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
 
   db:
     image: postgres:16-alpine
@@ -71,3 +99,4 @@ volumes:
   frontend_node_modules:
   frontend_next:
   backend_go_modules:
+  garage_data:

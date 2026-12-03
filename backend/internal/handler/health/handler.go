@@ -14,14 +14,17 @@ type DatabaseChecker interface {
 	Ping(context.Context) error
 }
 
+type DependencyChecker interface{ Check(context.Context) error }
+
 type Handler struct {
 	database     DatabaseChecker
 	checkTimeout time.Duration
 	logger       *slog.Logger
+	dependencies []DependencyChecker
 }
 
-func NewHandler(database DatabaseChecker, checkTimeout time.Duration, logger *slog.Logger) *Handler {
-	return &Handler{database: database, checkTimeout: checkTimeout, logger: logger}
+func NewHandler(database DatabaseChecker, checkTimeout time.Duration, logger *slog.Logger, dependencies ...DependencyChecker) *Handler {
+	return &Handler{database: database, checkTimeout: checkTimeout, logger: logger, dependencies: dependencies}
 }
 
 func (h *Handler) Live(c *gin.Context) {
@@ -35,6 +38,13 @@ func (h *Handler) Ready(c *gin.Context) {
 		h.logger.ErrorContext(ctx, "database readiness check failed", "error", err)
 		response.WriteError(c, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", "Service is not ready.", nil)
 		return
+	}
+	for _, dependency := range h.dependencies {
+		if err := dependency.Check(ctx); err != nil {
+			h.logger.ErrorContext(ctx, "dependency readiness check failed", "error", err)
+			response.WriteError(c, http.StatusServiceUnavailable, "DEPENDENCY_UNAVAILABLE", "Service is not ready.", nil)
+			return
+		}
 	}
 	c.JSON(http.StatusOK, gin.H{"status": "ready"})
 }

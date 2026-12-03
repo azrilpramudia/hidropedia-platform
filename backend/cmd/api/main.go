@@ -14,9 +14,12 @@ import (
 	"github.com/azrilpramudia/hidropedia-platform/internal/config"
 	"github.com/azrilpramudia/hidropedia-platform/internal/handler/health"
 	"github.com/azrilpramudia/hidropedia-platform/internal/modules/auth"
+	"github.com/azrilpramudia/hidropedia-platform/internal/modules/contacts"
 	"github.com/azrilpramudia/hidropedia-platform/internal/modules/content"
+	"github.com/azrilpramudia/hidropedia-platform/internal/modules/media"
 	"github.com/azrilpramudia/hidropedia-platform/internal/platform/database"
 	"github.com/azrilpramudia/hidropedia-platform/internal/platform/logger"
+	"github.com/azrilpramudia/hidropedia-platform/internal/platform/storage"
 	"github.com/azrilpramudia/hidropedia-platform/internal/routes"
 	"github.com/gin-gonic/gin"
 )
@@ -45,9 +48,18 @@ func run() error {
 
 	authService := auth.NewService(auth.NewPostgresRepository(pool), appConfig.SessionTTL)
 	authHandler := auth.NewHTTPHandler(authService, appLogger, appConfig.AppEnv == "production")
-	contentService := content.NewService(content.NewPostgresRepository(pool))
+	storageCtx, cancelStorage := context.WithTimeout(context.Background(), 10*time.Second)
+	objectStore, err := storage.NewS3(storageCtx, appConfig.StorageEndpoint, appConfig.StorageRegion, appConfig.StorageBucket, appConfig.StorageAccessKey, appConfig.StorageSecretKey)
+	cancelStorage()
+	if err != nil {
+		return fmt.Errorf("connect to object storage: %w", err)
+	}
+	contentService := content.NewService(content.NewPostgresRepository(pool, appConfig.MediaPublicBaseURL))
 	contentHandler := content.NewHTTPHandler(contentService, appLogger)
-	api, err := routes.New(appLogger, appConfig.CORSAllowedOrigins, health.NewHandler(pool, appConfig.DBHealthTimeout, appLogger), authHandler, contentHandler, authService, appConfig.AppEnv == "production")
+	mediaService := media.NewService(media.NewPostgresRepository(pool, appConfig.MediaPublicBaseURL), objectStore, appConfig.MaxUploadSize, appLogger)
+	mediaHandler := media.NewHTTPHandler(mediaService, appLogger, appConfig.MaxUploadSize)
+	contactHandler := contacts.NewHTTPHandler(contacts.NewService(contacts.NewPostgresRepository(pool)), appLogger)
+	api, err := routes.New(appLogger, appConfig.CORSAllowedOrigins, health.NewHandler(pool, appConfig.DBHealthTimeout, appLogger, objectStore), authHandler, contentHandler, mediaHandler, contactHandler, authService, appConfig.AppEnv == "production")
 	if err != nil {
 		return fmt.Errorf("configure routes: %w", err)
 	}
