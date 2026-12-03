@@ -95,6 +95,7 @@ List parameters:
 - `category`: category slug.
 - `tag`: tag slug.
 - `sort`: allowed values only, such as `newest` or `oldest`.
+- `status`: admin article lists only; `draft`, `published`, or `archived`.
 
 Contoh:
 `GET /api/v1/articles?page=1&page_size=12&category=hydroponics&q=lettuce`
@@ -161,6 +162,7 @@ Example response:
 Article details include `content`, `author`, `updated_at`, SEO metadata, tags, and sources when available.
 
 **Rule:** public endpoints must not return draft, archived, or soft-deleted articles, or articles whose publication time has not yet arrived.
+Public search matches article titles and excerpts. Pagination is capped at 50 items per page. Category and tag detail endpoints return their metadata with a paginated list of published articles.
 
 ### 4.3 Categories and Tags
 
@@ -278,6 +280,7 @@ Contoh:
 | DELETE | `/admin/articles/:id`           | Soft-delete or archive according to policy |
 | POST   | `/admin/articles/:id/publish`   | Publish an article                         |
 | POST   | `/admin/articles/:id/unpublish` | Return an article to draft                 |
+| POST   | `/admin/articles/:id/archive` | Archive an article                         |
 
 Request create/update:
 
@@ -291,12 +294,11 @@ Request create/update:
   "tag_ids": ["tag-uuid"],
   "cover_media_id": "media-uuid",
   "seo_title": "A Beginner's Guide to Hydroponics",
-  "seo_description": "Learn the basics of hydroponics for beginners.",
-  "status": "draft"
+  "seo_description": "Learn the basics of hydroponics for beginners."
 }
 ```
 
-If the editor saves a JSON document, change the type and validate `content` against the defined editor schema. Do not accept HTML without sanitization.
+Article create/update requests do not set publication status. New articles start as drafts; use the publish/unpublish endpoints to change status. `content` accepts HTML and is sanitized on the server: common editorial elements are retained, unsafe elements and attributes are removed, and links are limited to HTTP, HTTPS, mailto, or relative URLs.
 
 ### 6.3 Categories
 
@@ -394,6 +396,7 @@ Uploads use `multipart/form-data`. Configure the file size, MIME type, extension
 | `FORBIDDEN`              | Permission denied           |
 | `NOT_FOUND`              | Resource not found          |
 | `SLUG_ALREADY_EXISTS`    | Slug is already in use      |
+| `RESOURCE_IN_USE`        | Resource has dependent content |
 | `INVALID_CREDENTIALS`    | Invalid credentials         |
 | `FILE_TOO_LARGE`         | File exceeds the size limit |
 | `UNSUPPORTED_MEDIA_TYPE` | Unsupported file format     |

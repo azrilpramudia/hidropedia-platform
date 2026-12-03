@@ -8,10 +8,11 @@ import (
 	"github.com/azrilpramudia/hidropedia-platform/internal/handler/health"
 	"github.com/azrilpramudia/hidropedia-platform/internal/middleware"
 	"github.com/azrilpramudia/hidropedia-platform/internal/modules/auth"
+	"github.com/azrilpramudia/hidropedia-platform/internal/modules/content"
 	"github.com/gin-gonic/gin"
 )
 
-func New(logger *slog.Logger, allowedOrigins []string, healthHandler *health.Handler, authHandler *auth.HTTPHandler, sessionService middleware.SessionAuthenticator, secureCookies bool) (*gin.Engine, error) {
+func New(logger *slog.Logger, allowedOrigins []string, healthHandler *health.Handler, authHandler *auth.HTTPHandler, contentHandler *content.HTTPHandler, sessionService middleware.SessionAuthenticator, secureCookies bool) (*gin.Engine, error) {
 	router := gin.New()
 	if err := router.SetTrustedProxies(nil); err != nil {
 		return nil, fmt.Errorf("configure trusted proxies: %w", err)
@@ -33,5 +34,33 @@ func New(logger *slog.Logger, allowedOrigins []string, healthHandler *health.Han
 	sessionRoutes.GET("/me", authHandler.Me)
 	sessionRoutes.POST("/refresh", middleware.RequireCSRF(csrfCookieName), authHandler.Refresh)
 	sessionRoutes.POST("/logout", middleware.RequireCSRF(csrfCookieName), authHandler.Logout)
+
+	api := router.Group("/api/v1")
+	api.GET("/articles", contentHandler.PublicArticles)
+	api.GET("/articles/:slug", contentHandler.PublicArticle)
+	api.GET("/categories", contentHandler.PublicCategories)
+	api.GET("/categories/:slug", contentHandler.CategoryDetail)
+	api.GET("/tags", contentHandler.PublicTags)
+	api.GET("/tags/:slug", contentHandler.TagDetail)
+
+	admin := api.Group("/admin")
+	admin.Use(middleware.RequireAuthentication(sessionService, sessionCookieName, logger), middleware.RequireRole("admin"))
+	admin.GET("/articles", contentHandler.AdminArticles)
+	admin.GET("/articles/:id", contentHandler.AdminArticle)
+	admin.POST("/articles", middleware.RequireCSRF(csrfCookieName), contentHandler.CreateArticle)
+	admin.PATCH("/articles/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.UpdateArticle)
+	admin.DELETE("/articles/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.DeleteArticle)
+	admin.POST("/articles/:id/publish", middleware.RequireCSRF(csrfCookieName), contentHandler.PublishArticle)
+	admin.POST("/articles/:id/unpublish", middleware.RequireCSRF(csrfCookieName), contentHandler.UnpublishArticle)
+	admin.POST("/articles/:id/archive", middleware.RequireCSRF(csrfCookieName), contentHandler.ArchiveArticle)
+	admin.GET("/categories", contentHandler.AdminCategories)
+	admin.POST("/categories", middleware.RequireCSRF(csrfCookieName), contentHandler.CreateCategory)
+	admin.GET("/categories/:id", contentHandler.AdminCategory)
+	admin.PATCH("/categories/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.UpdateCategory)
+	admin.DELETE("/categories/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.DeleteCategory)
+	admin.GET("/tags", contentHandler.AdminTags)
+	admin.POST("/tags", middleware.RequireCSRF(csrfCookieName), contentHandler.CreateTag)
+	admin.PATCH("/tags/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.UpdateTag)
+	admin.DELETE("/tags/:id", middleware.RequireCSRF(csrfCookieName), contentHandler.DeleteTag)
 	return router, nil
 }

@@ -130,15 +130,15 @@ Recommended implementation order:
 
 ### 3.3 Content API
 
-- [ ] Public article listing.
-- [ ] Public article details.
-- [ ] Search and pagination.
-- [ ] Category endpoints.
-- [ ] Tag endpoints.
-- [ ] Admin article CRUD.
-- [ ] Publish/unpublish.
-- [ ] Category CRUD.
-- [ ] Tag CRUD.
+- [x] Public article listing.
+- [x] Public article details.
+- [x] Search and pagination.
+- [x] Category endpoints.
+- [x] Tag endpoints.
+- [x] Admin article CRUD.
+- [x] Publish/unpublish.
+- [x] Category CRUD.
+- [x] Tag CRUD.
 
 ### 3.4 Media and Contact
 
