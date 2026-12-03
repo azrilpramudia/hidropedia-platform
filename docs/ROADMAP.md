@@ -162,9 +162,9 @@ Core endpoints work, authentication/authorization is tested, and the API does no
 
 ### Tasks
 
-- [ ] Set up the global layout and navigation.
-- [ ] Implement design tokens.
-- [ ] Landing page.
+- [x] Set up the global layout and navigation.
+- [x] Implement design tokens.
+- [x] Landing page.
 - [ ] About page.
 - [ ] Article listing.
 - [ ] Article details.

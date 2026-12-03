@@ -1,26 +1,69 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: Arial, Helvetica, sans-serif;
-  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-}
+@theme {
+  --color-primary: #166534;
+  --color-primary-hover: #14532d;
+  --color-secondary: #15803d;
+  --color-accent: #84cc16;
+  --color-background: #fafaf7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f5ef;
+  --color-foreground: #171717;
+  --color-foreground-muted: #666666;
+  --color-border: #e5e7eb;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-dark-background: #111713;
+  --color-dark-surface: #18211b;
+  --color-dark-surface-muted: #202b23;
+  --color-dark-primary: #4ade80;
+  --color-dark-primary-hover: #86efac;
+  --color-dark-foreground: #f3f4f3;
+  --color-dark-foreground-muted: #a3ada5;
+  --color-dark-border: #303b33;
+  --color-dark-danger: #f87171;
+  --color-topic-olive: #f5f2e7;
+  --color-topic-sage: #e9f1ed;
+  --color-topic-sky: #edf0f7;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+  --font-sans: Inter, "Segoe UI", Arial, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-mono: "SFMono-Regular", Consolas, monospace;
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  --text-display: clamp(3rem, 6vw, 4rem);
+  --text-display--line-height: 1.08;
+  --text-h1: clamp(2.25rem, 5vw, 3rem);
+  --text-h1--line-height: 1.12;
+  --text-h2: 2rem;
+  --text-h2--line-height: 1.15;
+  --text-h3: 1.5rem;
+  --text-h3--line-height: 1.25;
+  --text-body-large: 1.125rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-caption: 0.75rem;
+
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+  --spacing-header: 5.125rem;
+  --spacing-header-mobile: 4.375rem;
+
+  --radius-button: 0.625rem;
+  --radius-input: 0.5rem;
+  --radius-card: 0.875rem;
+  --radius-dialog: 1rem;
+
+  --container-content: 75rem;
+  --container-article: 47rem;
+  --shadow-menu: 0 12px 30px rgb(23 23 23 / 12%);
 }
