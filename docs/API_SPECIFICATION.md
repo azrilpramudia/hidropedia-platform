@@ -3,7 +3,8 @@
 > **Version:** 1.0  
 > **Base path:** `/api/v1`  
 > **Style:** REST + JSON  
-> **Status:** Draft MVP API contract
+> **Status:** MVP API contract; OpenAPI source: [`openapi.yaml`](./openapi.yaml)
+> **Swagger UI:** `http://localhost:3000/api-docs.html` while the frontend is running.
 
 ## 1. Konvensi Umum
 

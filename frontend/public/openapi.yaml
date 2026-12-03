@@ -1,0 +1,988 @@
+openapi: 3.1.0
+info:
+  title: Hidropedia API
+  version: 1.0.0
+  description: |
+    OpenAPI contract for the implemented Hidropedia MVP REST API.
+    Admin endpoints use opaque server-side session cookies. Authenticated
+    mutations require the session-bound X-CSRF-Token header. Cookie names are
+    hidropedia_session/hidropedia_csrf in development and __Host-hidropedia_session/
+    __Host-hidropedia_csrf when Secure cookies are enabled.
+  contact:
+    name: Hidropedia
+servers:
+  - url: http://localhost:5000
+    description: Local Docker Compose API
+  - url: https://api.example.com
+    description: Production placeholder; replace with deployment URL
+tags:
+  - name: Health
+  - name: Authentication
+  - name: Public content
+  - name: Public media
+  - name: Public contact
+  - name: Admin articles
+  - name: Admin taxonomy
+  - name: Admin media
+  - name: Admin contacts
+paths:
+  /health/live:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      responses:
+        '200':
+          description: API process is alive
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HealthResponse'}
+  /health/ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe
+      responses:
+        '200':
+          description: Database and configured dependencies are ready
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReadyResponse'}
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/v1/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Start an administrator session
+      description: Requires an allowed Origin. Sets HttpOnly session and readable CSRF cookies.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginRequest'}
+      responses:
+        '200':
+          description: Authenticated; session and CSRF cookies are set
+          headers:
+            Set-Cookie:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/auth/me:
+    get:
+      tags: [Authentication]
+      summary: Get the current administrator
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Current user and CSRF token
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Rotate the current session
+      security: [{sessionCookie: [], csrfHeader: []}]
+      responses:
+        '200':
+          description: Session and CSRF cookies rotated
+          headers:
+            Set-Cookie:
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UserEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+  /api/v1/auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke the current session
+      security: [{sessionCookie: [], csrfHeader: []}]
+      responses:
+        '204': {description: Session revoked and cookies cleared}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+  /api/v1/articles:
+    get:
+      tags: [Public content]
+      summary: List published articles
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - name: q
+          in: query
+          schema: {type: string}
+          description: Search article titles and excerpts
+        - name: category
+          in: query
+          schema: {type: string}
+        - name: tag
+          in: query
+          schema: {type: string}
+        - name: sort
+          in: query
+          schema: {type: string, enum: [newest, oldest], default: newest}
+      responses:
+        '200':
+          description: Paginated published articles
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleListEnvelope'}
+        '500': {$ref: '#/components/responses/ServerError'}
+  /api/v1/articles/{slug}:
+    get:
+      tags: [Public content]
+      summary: Get a published article by slug
+      parameters:
+        - {$ref: '#/components/parameters/Slug'}
+      responses:
+        '200':
+          description: Published article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleEnvelope'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/categories:
+    get:
+      tags: [Public content]
+      summary: List public categories
+      responses:
+        '200':
+          description: Categories with at least one published article
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/SuccessEnvelope'}
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: {$ref: '#/components/schemas/Category'}
+  /api/v1/categories/{slug}:
+    get:
+      tags: [Public content]
+      summary: Get a category and its published articles
+      parameters:
+        - {$ref: '#/components/parameters/Slug'}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest], default: newest}}
+      responses:
+        '200':
+          description: Category with paginated article data
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryDetailEnvelope'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/tags:
+    get:
+      tags: [Public content]
+      summary: List tags used by published articles
+      responses:
+        '200':
+          description: Public tags
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/SuccessEnvelope'}
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: {$ref: '#/components/schemas/Tag'}
+  /api/v1/tags/{slug}:
+    get:
+      tags: [Public content]
+      summary: Get a tag and its published articles
+      parameters:
+        - {$ref: '#/components/parameters/Slug'}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest], default: newest}}
+      responses:
+        '200':
+          description: Tag with paginated article data
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TagDetailEnvelope'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/media/{id}:
+    get:
+      tags: [Public media]
+      summary: Retrieve public image bytes
+      parameters:
+        - {$ref: '#/components/parameters/UUID'}
+      responses:
+        '200':
+          description: Image content
+          headers:
+            Cache-Control:
+              schema: {type: string, example: 'public, max-age=31536000, immutable'}
+            X-Content-Type-Options:
+              schema: {type: string, example: nosniff}
+          content:
+            image/jpeg: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+            image/webp: {schema: {type: string, format: binary}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/contacts:
+    post:
+      tags: [Public contact]
+      summary: Submit a contact message
+      description: Rate limited to 5 requests per client IP per 15 minutes. A non-empty website honeypot is accepted without storing a message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ContactSubmission'}
+      responses:
+        '201':
+          description: Message accepted for processing
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AcceptedEnvelope'}
+        '202':
+          description: Honeypot was filled; accepted without storing
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AcceptedEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/admin/articles:
+    get:
+      tags: [Admin articles]
+      summary: List articles, including drafts
+      security: [{sessionCookie: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: category, in: query, schema: {type: string}}
+        - {name: tag, in: query, schema: {type: string}}
+        - {name: sort, in: query, schema: {type: string, enum: [newest, oldest], default: newest}}
+        - {name: status, in: query, schema: {type: string, enum: [draft, published, archived]}}
+      responses:
+        '200':
+          description: Paginated articles for administration
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleListEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [Admin articles]
+      summary: Create a draft article
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArticleInput'}
+      responses:
+        '201':
+          description: Created article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/admin/articles/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/UUID'}
+    get:
+      tags: [Admin articles]
+      summary: Get an article by ID
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Article details including draft content
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Admin articles]
+      summary: Update article fields
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ArticleInput'}
+      responses:
+        '200':
+          description: Updated article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ArticleEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [Admin articles]
+      summary: Delete an article
+      security: [{sessionCookie: [], csrfHeader: []}]
+      responses:
+        '204': {description: Article deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/admin/articles/{id}/publish:
+    post:
+      tags: [Admin articles]
+      summary: Publish an article
+      security: [{sessionCookie: [], csrfHeader: []}]
+      parameters: [{$ref: '#/components/parameters/UUID'}]
+      responses:
+        '204': {description: Article published}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/admin/articles/{id}/unpublish:
+    post:
+      tags: [Admin articles]
+      summary: Return an article to draft
+      security: [{sessionCookie: [], csrfHeader: []}]
+      parameters: [{$ref: '#/components/parameters/UUID'}]
+      responses:
+        '204': {description: Article returned to draft}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/admin/articles/{id}/archive:
+    post:
+      tags: [Admin articles]
+      summary: Archive an article
+      security: [{sessionCookie: [], csrfHeader: []}]
+      parameters: [{$ref: '#/components/parameters/UUID'}]
+      responses:
+        '204': {description: Article archived}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/admin/categories:
+    get:
+      tags: [Admin taxonomy]
+      summary: List all categories
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Categories
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/SuccessEnvelope'}
+                  - type: object
+                    properties:
+                      data: {type: array, items: {$ref: '#/components/schemas/Category'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [Admin taxonomy]
+      summary: Create a category
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryInput'}
+      responses:
+        '201':
+          description: Created category
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/admin/categories/{id}:
+    parameters: [{'$ref': '#/components/parameters/UUID'}]
+    get:
+      tags: [Admin taxonomy]
+      summary: Get a category by ID
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Category
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Admin taxonomy]
+      summary: Update a category
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CategoryInput'}
+      responses:
+        '200':
+          description: Updated category
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CategoryEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [Admin taxonomy]
+      summary: Delete an unused category
+      security: [{sessionCookie: [], csrfHeader: []}]
+      responses:
+        '204': {description: Category deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/admin/tags:
+    get:
+      tags: [Admin taxonomy]
+      summary: List all tags
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Tags
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - {$ref: '#/components/schemas/SuccessEnvelope'}
+                  - type: object
+                    properties:
+                      data: {type: array, items: {$ref: '#/components/schemas/Tag'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [Admin taxonomy]
+      summary: Create a tag
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TagInput'}
+      responses:
+        '201':
+          description: Created tag
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TagEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/admin/tags/{id}:
+    parameters: [{'$ref': '#/components/parameters/UUID'}]
+    patch:
+      tags: [Admin taxonomy]
+      summary: Update a tag
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TagInput'}
+      responses:
+        '200':
+          description: Updated tag
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TagEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+    delete:
+      tags: [Admin taxonomy]
+      summary: Delete a tag
+      security: [{sessionCookie: [], csrfHeader: []}]
+      responses:
+        '204': {description: Tag deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/admin/media:
+    get:
+      tags: [Admin media]
+      summary: List media items
+      security: [{sessionCookie: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - name: page_size
+          in: query
+          schema: {type: integer, default: 20, minimum: 1, maximum: 50}
+        - {name: q, in: query, schema: {type: string}}
+      responses:
+        '200':
+          description: Paginated media
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaListEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      tags: [Admin media]
+      summary: Upload an image
+      description: JPEG, PNG, and WebP image content is validated. Default upload limit is 5 MiB; deployment configuration may set another supported limit.
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: Image file}
+                alt_text: {type: string, maxLength: 300}
+      responses:
+        '201':
+          description: Uploaded media metadata
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaEnvelope'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '413':
+          description: Upload exceeds configured size limit
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '415':
+          description: Invalid or unsupported image type
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '422': {$ref: '#/components/responses/BadRequest'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/admin/media/{id}:
+    parameters: [{'$ref': '#/components/parameters/UUID'}]
+    get:
+      tags: [Admin media]
+      summary: Get media metadata
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Media metadata
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MediaEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Admin media]
+      summary: Delete media if no article references it
+      security: [{sessionCookie: [], csrfHeader: []}]
+      responses:
+        '204': {description: Media and stored object deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Media is referenced by an article
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /api/v1/admin/contacts:
+    get:
+      tags: [Admin contacts]
+      summary: List contact messages
+      security: [{sessionCookie: []}]
+      parameters:
+        - {$ref: '#/components/parameters/Page'}
+        - name: page_size
+          in: query
+          schema: {type: integer, default: 20, minimum: 1, maximum: 50}
+        - name: status
+          in: query
+          schema: {type: string, enum: [new, read, archived]}
+      responses:
+        '200':
+          description: Paginated inbox messages
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContactListEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /api/v1/admin/contacts/{id}:
+    parameters: [{'$ref': '#/components/parameters/UUID'}]
+    get:
+      tags: [Admin contacts]
+      summary: Get a contact message
+      security: [{sessionCookie: []}]
+      responses:
+        '200':
+          description: Contact message
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ContactEnvelope'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [Admin contacts]
+      summary: Update contact message status
+      security: [{sessionCookie: [], csrfHeader: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: {type: string, enum: [new, read, archived]}
+      responses:
+        '204': {description: Status updated}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      tags: [Admin contacts]
+      summary: Delete a contact message
+      security: [{sessionCookie: [], csrfHeader: []}]
+      responses:
+        '204': {description: Contact message deleted}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/CsrfFailed'}
+        '404': {$ref: '#/components/responses/NotFound'}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: hidropedia_session
+      description: Use hidropedia_session locally or __Host-hidropedia_session with Secure cookies in production.
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: CSRF token returned by login/me and mirrored in the hidropedia_csrf cookie.
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: {type: integer, default: 1, minimum: 1}
+    PageSize:
+      name: page_size
+      in: query
+      schema: {type: integer, default: 12, minimum: 1, maximum: 50}
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: {type: string, minLength: 1}
+    UUID:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Unauthorized:
+      description: Missing or invalid session
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    CsrfFailed:
+      description: CSRF validation failed
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Conflict:
+      description: Resource conflict
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    ServerError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    ServiceUnavailable:
+      description: Required dependency is unavailable
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+  schemas:
+    SuccessEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {}
+        meta: {type: [object, 'null']}
+    UserEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/SuccessEnvelope'}
+        - type: object
+          properties:
+            data: {$ref: '#/components/schemas/User'}
+    User:
+      type: object
+      required: [id, name, email, roles, csrf_token]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string, format: email}
+        roles: {type: array, items: {type: string}}
+        csrf_token: {type: string}
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 255}
+        password: {type: string, minLength: 1, maxLength: 128, writeOnly: true}
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details, request_id]
+          properties:
+            code: {type: string}
+            message: {type: string}
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: {type: string}
+                  message: {type: string}
+            request_id: {type: string}
+    PageMeta:
+      type: object
+      required: [page, page_size, total_items, total_pages]
+      properties:
+        page: {type: integer}
+        page_size: {type: integer}
+        total_items: {type: integer}
+        total_pages: {type: integer}
+    ArticleListEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Article'}}
+        meta: {$ref: '#/components/schemas/PageMeta'}
+    ArticleEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/SuccessEnvelope'}
+        - type: object
+          properties:
+            data: {$ref: '#/components/schemas/Article'}
+    Article:
+      type: object
+      required: [id, title, slug, excerpt, category, tags, cover_image, published_at]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        slug: {type: string}
+        excerpt: {type: [string, 'null']}
+        content: {type: string, description: Included in article detail responses}
+        status: {type: string, enum: [draft, published, archived], description: Included in admin responses}
+        category: {oneOf: [{$ref: '#/components/schemas/Category'}, {type: 'null'}]}
+        tags: {type: array, items: {$ref: '#/components/schemas/Tag'}}
+        author: {oneOf: [{$ref: '#/components/schemas/Author'}, {type: 'null'}]}
+        cover_image: {oneOf: [{$ref: '#/components/schemas/CoverImage'}, {type: 'null'}]}
+        seo_title: {type: [string, 'null']}
+        seo_description: {type: [string, 'null']}
+        published_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    Author:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    CoverImage:
+      type: object
+      properties:
+        url: {type: string, format: uri}
+        alt_text: {type: [string, 'null']}
+    Category:
+      type: object
+      required: [name, slug, description]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        slug: {type: string}
+        description: {type: [string, 'null']}
+    Tag:
+      type: object
+      required: [name, slug]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        slug: {type: string}
+    ArticleInput:
+      type: object
+      additionalProperties: false
+      required: [title, slug, content]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 200}
+        slug: {type: string, minLength: 1, maxLength: 220}
+        excerpt: {type: [string, 'null'], maxLength: 500}
+        content: {type: string, minLength: 1}
+        category_id: {type: [string, 'null'], format: uuid}
+        tag_ids: {type: array, items: {type: string, format: uuid}}
+        cover_media_id: {type: [string, 'null'], format: uuid}
+        seo_title: {type: [string, 'null'], maxLength: 200}
+        seo_description: {type: [string, 'null'], maxLength: 500}
+    CategoryInput:
+      type: object
+      additionalProperties: false
+      required: [name, slug]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        slug: {type: string, minLength: 1, maxLength: 120}
+        description: {type: [string, 'null']}
+    CategoryEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/SuccessEnvelope'}
+        - type: object
+          properties:
+            data: {$ref: '#/components/schemas/Category'}
+    CategoryDetailEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            category: {$ref: '#/components/schemas/Category'}
+            articles: {type: array, items: {$ref: '#/components/schemas/Article'}}
+        meta: {$ref: '#/components/schemas/PageMeta'}
+    TagDetailEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            tag: {$ref: '#/components/schemas/Tag'}
+            articles: {type: array, items: {$ref: '#/components/schemas/Article'}}
+        meta: {$ref: '#/components/schemas/PageMeta'}
+    TagInput:
+      type: object
+      additionalProperties: false
+      required: [name, slug]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        slug: {type: string, minLength: 1, maxLength: 120}
+    TagEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/SuccessEnvelope'}
+        - type: object
+          properties:
+            data: {$ref: '#/components/schemas/Tag'}
+    ContactSubmission:
+      type: object
+      additionalProperties: false
+      required: [name, email, subject, message]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        email: {type: string, format: email, maxLength: 255}
+        subject: {type: string, minLength: 1, maxLength: 180}
+        message: {type: string, minLength: 1, maxLength: 5000}
+        website: {type: string, maxLength: 200, description: Honeypot; leave empty}
+    AcceptedEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/SuccessEnvelope'}
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                accepted: {type: boolean, const: true}
+    Media:
+      type: object
+      required: [id, original_name, url, mime_type, size_bytes, alt_text, width, height, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        original_name: {type: string}
+        url: {type: string, format: uri}
+        mime_type: {type: string, enum: [image/jpeg, image/png, image/webp]}
+        size_bytes: {type: integer, format: int64}
+        alt_text: {type: [string, 'null']}
+        width: {type: integer}
+        height: {type: integer}
+        created_at: {type: string, format: date-time}
+    MediaEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/SuccessEnvelope'}
+        - type: object
+          properties:
+            data: {$ref: '#/components/schemas/Media'}
+    MediaListEnvelope:
+      type: object
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Media'}}
+        meta: {$ref: '#/components/schemas/PageMeta'}
+    Contact:
+      type: object
+      required: [id, name, email, subject, message, status, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        email: {type: string, format: email}
+        subject: {type: string}
+        message: {type: string}
+        status: {type: string, enum: [new, read, archived]}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ContactEnvelope:
+      allOf:
+        - {$ref: '#/components/schemas/SuccessEnvelope'}
+        - type: object
+          properties:
+            data: {$ref: '#/components/schemas/Contact'}
+    ContactListEnvelope:
+      type: object
+      properties:
+        data: {type: array, items: {$ref: '#/components/schemas/Contact'}}
+        meta: {$ref: '#/components/schemas/PageMeta'}
+    HealthResponse:
+      type: object
+      properties:
+        status: {type: string, const: ok}
+    ReadyResponse:
+      type: object
+      properties:
+        status: {type: string, const: ready}
