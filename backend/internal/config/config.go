@@ -19,6 +19,13 @@ type Config struct {
 	DBConnectTimeout   time.Duration
 	DBHealthTimeout    time.Duration
 	SessionTTL         time.Duration
+	StorageEndpoint    string
+	StorageRegion      string
+	StorageBucket      string
+	StorageAccessKey   string
+	StorageSecretKey   string
+	MediaPublicBaseURL string
+	MaxUploadSize      int64
 }
 
 func Load() (Config, error) {
@@ -77,6 +84,41 @@ func Load() (Config, error) {
 	if sessionTTL < 5*time.Minute || sessionTTL > 30*24*time.Hour {
 		return Config{}, fmt.Errorf("SESSION_TTL must be between 5 minutes and 30 days")
 	}
+	storageEndpoint := env("STORAGE_ENDPOINT", "http://localhost:3900")
+	if err := validateHTTPURL("STORAGE_ENDPOINT", storageEndpoint); err != nil {
+		return Config{}, err
+	}
+	storageBucket := env("STORAGE_BUCKET", "hidropedia-media")
+	if len(storageBucket) < 3 || len(storageBucket) > 63 {
+		return Config{}, fmt.Errorf("STORAGE_BUCKET must contain 3 to 63 characters")
+	}
+	accessKey := env("STORAGE_ACCESS_KEY", "GK0123456789abcdef0123456789abcdef")
+	secretKey := env("STORAGE_SECRET_KEY", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+	storageRegion := env("STORAGE_REGION", "garage")
+	publicMediaURL := env("MEDIA_PUBLIC_BASE_URL", "http://localhost:5000/api/v1/media")
+	if err := validateHTTPURL("MEDIA_PUBLIC_BASE_URL", publicMediaURL); err != nil {
+		return Config{}, err
+	}
+	maxUploadSize, err := int64Env("MAX_UPLOAD_SIZE", 5*1024*1024)
+	if err != nil {
+		return Config{}, err
+	}
+	if maxUploadSize < 1024*1024 || maxUploadSize > 25*1024*1024 {
+		return Config{}, fmt.Errorf("MAX_UPLOAD_SIZE must be between 1 MB and 25 MB")
+	}
+	if appEnv == "production" {
+		if strings.TrimSpace(os.Getenv("STORAGE_ACCESS_KEY")) == "" || strings.TrimSpace(os.Getenv("STORAGE_SECRET_KEY")) == "" {
+			return Config{}, fmt.Errorf("STORAGE_ACCESS_KEY and STORAGE_SECRET_KEY are required in production")
+		}
+		parsedStorageURL, _ := url.Parse(storageEndpoint)
+		if parsedStorageURL.Scheme != "https" {
+			return Config{}, fmt.Errorf("STORAGE_ENDPOINT must use HTTPS in production")
+		}
+		parsedPublicURL, _ := url.Parse(publicMediaURL)
+		if parsedPublicURL.Scheme != "https" {
+			return Config{}, fmt.Errorf("MEDIA_PUBLIC_BASE_URL must use HTTPS in production")
+		}
+	}
 
 	return Config{
 		AppEnv:             appEnv,
@@ -88,7 +130,31 @@ func Load() (Config, error) {
 		DBConnectTimeout:   connectTimeout,
 		DBHealthTimeout:    healthTimeout,
 		SessionTTL:         sessionTTL,
+		StorageEndpoint:    storageEndpoint,
+		StorageRegion:      storageRegion,
+		StorageBucket:      storageBucket,
+		StorageAccessKey:   accessKey,
+		StorageSecretKey:   secretKey,
+		MediaPublicBaseURL: strings.TrimRight(publicMediaURL, "/"),
+		MaxUploadSize:      maxUploadSize,
 	}, nil
+}
+
+func validateHTTPURL(key, value string) error {
+	parsed, err := url.Parse(value)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return fmt.Errorf("%s must be a valid HTTP(S) URL", key)
+	}
+	return nil
+}
+
+func int64Env(key string, fallback int64) (int64, error) {
+	value := env(key, strconv.FormatInt(fallback, 10))
+	parsed, err := strconv.ParseInt(value, 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("%s must be an integer number of bytes", key)
+	}
+	return parsed, nil
 }
 
 func validateDatabaseURL(value string) error {

@@ -3,6 +3,7 @@ package content
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -31,8 +32,15 @@ type Repository interface {
 	DeleteTag(context.Context, string) error
 }
 
-type PostgresRepository struct{ pool *pgxpool.Pool }
+type PostgresRepository struct {
+	pool            *pgxpool.Pool
+	mediaPublicBase string
+}
 
-func NewPostgresRepository(pool *pgxpool.Pool) *PostgresRepository {
-	return &PostgresRepository{pool: pool}
+func NewPostgresRepository(pool *pgxpool.Pool, mediaPublicBase ...string) *PostgresRepository {
+	base := ""
+	if len(mediaPublicBase) > 0 {
+		base = mediaPublicBase[0]
+	}
+	return &PostgresRepository{pool: pool, mediaPublicBase: strings.TrimRight(base, "/")}
 }

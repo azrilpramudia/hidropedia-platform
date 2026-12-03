@@ -1,4 +1,4 @@
-.PHONY: dev down logs frontend backend db migrate-up migrate-down migrate-version seed admin-bootstrap fmt lint
+.PHONY: dev down logs frontend backend db storage migrate-up migrate-down migrate-version seed admin-bootstrap fmt lint
 
 dev:
 	docker compose up --build
@@ -17,6 +17,9 @@ backend:
 
 db:
 	docker compose up -d db
+
+storage:
+	docker compose up -d garage
 
 migrate-up:
 	docker compose run --rm migrate up

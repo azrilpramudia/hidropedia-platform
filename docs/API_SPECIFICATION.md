@@ -198,6 +198,8 @@ Validation:
 - Validate the email address.
 - Apply rate limiting and spam protection.
 - Do not return the sender's personal data beyond confirming receipt.
+- The optional `website` field is a honeypot for simple bot filtering; a filled value is accepted without storing a message.
+- Apply a limit of 5 submissions per client IP every 15 minutes.
 
 ## 5. Authentication Endpoints
 
@@ -339,6 +341,7 @@ Request:
 | DELETE | `/admin/media/:id` | Delete media if it is not referenced |
 
 Uploads use `multipart/form-data`. Configure the file size, MIME type, extension, and image dimension limits.
+The upload fields are `file` and optional `alt_text`. The API verifies the image bytes and accepts JPEG, PNG, and WebP up to `MAX_UPLOAD_SIZE` (5 MiB by default), 8,000 pixels per side, and 40 megapixels. It generates the object key and serves public media through `GET /api/v1/media/:id`; storage keys are never exposed. Media deletion returns `409 MEDIA_IN_USE` while any article references the item.
 
 ### 6.6 Contact Inbox
 
@@ -348,6 +351,8 @@ Uploads use `multipart/form-data`. Configure the file size, MIME type, extension
 | GET    | `/admin/contacts/:id` | Message details                      |
 | PATCH  | `/admin/contacts/:id` | Update status                        |
 | DELETE | `/admin/contacts/:id` | Delete a message according to policy |
+
+Contact inbox listings accept `page`, `page_size`, and `status` (`new`, `read`, or `archived`). `PATCH` accepts `{"status":"read"}` to update message status.
 
 ## 7. Resource and Validation Rules
 
@@ -397,6 +402,7 @@ Uploads use `multipart/form-data`. Configure the file size, MIME type, extension
 | `NOT_FOUND`              | Resource not found          |
 | `SLUG_ALREADY_EXISTS`    | Slug is already in use      |
 | `RESOURCE_IN_USE`        | Resource has dependent content |
+| `MEDIA_IN_USE`           | Media is referenced by an article |
 | `INVALID_CREDENTIALS`    | Invalid credentials         |
 | `FILE_TOO_LARGE`         | File exceeds the size limit |
 | `UNSUPPORTED_MEDIA_TYPE` | Unsupported file format     |

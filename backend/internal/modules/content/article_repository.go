@@ -13,7 +13,7 @@ import (
 
 const articleColumns = `a.id::text,a.title,a.slug,a.excerpt,a.content,a.status,
  COALESCE(a.category_id::text,''),COALESCE(cat.name,''),COALESCE(cat.slug,''),cat.description,
- COALESCE(a.cover_media_id::text,''),COALESCE(m.object_key,''),m.alt_text,
+	 COALESCE(a.cover_media_id::text,''),m.alt_text,
  a.seo_title,a.seo_description,a.published_at,a.created_at,a.updated_at,
  u.id::text,u.name`
 
@@ -39,7 +39,7 @@ func (r *PostgresRepository) ListArticles(ctx context.Context, filters Filters, 
 	defer rows.Close()
 	articles := make([]Article, 0, filters.PageSize)
 	for rows.Next() {
-		article, err := scanArticle(rows)
+		article, err := scanArticle(rows, r.mediaPublicBase)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -55,7 +55,7 @@ func (r *PostgresRepository) GetArticle(ctx context.Context, key string, admin b
 	}
 	article, err := scanArticle(r.pool.QueryRow(ctx, `SELECT `+articleColumns+` FROM articles a
  LEFT JOIN categories cat ON cat.id=a.category_id LEFT JOIN media m ON m.id=a.cover_media_id
- JOIN users u ON u.id=a.author_id WHERE `+where, key))
+	 JOIN users u ON u.id=a.author_id WHERE `+where, key), r.mediaPublicBase)
 	if err != nil {
 		return Article{}, mapNotFound(err)
 	}
@@ -171,14 +171,14 @@ func articleWhere(f Filters, admin bool) (string, []any) {
 	return "WHERE " + strings.Join(parts, " AND "), args
 }
 
-func scanArticle(row interface{ Scan(...any) error }) (Article, error) {
+func scanArticle(row interface{ Scan(...any) error }, mediaPublicBase string) (Article, error) {
 	var a Article
-	var excerpt, categoryID, categoryName, categorySlug, coverID, coverURL *string
+	var excerpt, categoryID, categoryName, categorySlug, coverID *string
 	var seoTitle, seoDescription *string
 	var categoryDescription, altText *string
 	var publishedAt *time.Time
 	var authorID, authorName string
-	err := row.Scan(&a.ID, &a.Title, &a.Slug, &excerpt, &a.Content, &a.Status, &categoryID, &categoryName, &categorySlug, &categoryDescription, &coverID, &coverURL, &altText, &seoTitle, &seoDescription, &publishedAt, &a.CreatedAt, &a.UpdatedAt, &authorID, &authorName)
+	err := row.Scan(&a.ID, &a.Title, &a.Slug, &excerpt, &a.Content, &a.Status, &categoryID, &categoryName, &categorySlug, &categoryDescription, &coverID, &altText, &seoTitle, &seoDescription, &publishedAt, &a.CreatedAt, &a.UpdatedAt, &authorID, &authorName)
 	if err != nil {
 		return Article{}, err
 	}
@@ -192,7 +192,7 @@ func scanArticle(row interface{ Scan(...any) error }) (Article, error) {
 		a.Category = &Category{ID: *categoryID, Name: *categoryName, Slug: *categorySlug, Description: categoryDescription}
 	}
 	if coverID != nil {
-		a.CoverImage = &Cover{URL: *coverURL, AltText: altText}
+		a.CoverImage = &Cover{URL: mediaPublicBase + "/" + *coverID, AltText: altText}
 	}
 	return a, nil
 }

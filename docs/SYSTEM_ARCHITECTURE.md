@@ -244,7 +244,7 @@ Recommended development services:
 - `backend`: Go API.
 - `db`: PostgreSQL.
 - `adminer` or another database tool: optional and for development only.
-- `storage`: optional MinIO for simulating local object storage.
+- `storage`: Garage one-node S3-compatible service for local development; use a redundant S3-compatible service in production.
 
 Do not expose database ports to the internet in production. Use named volumes for local data. Add health checks and dependency readiness; `depends_on` alone does not always ensure that the database is ready to accept connections.
 
@@ -259,9 +259,11 @@ Use environment variables for:
 - `CORS_ALLOWED_ORIGINS`
 - `SESSION_TTL`
 - `STORAGE_ENDPOINT`
+- `STORAGE_REGION`
 - `STORAGE_BUCKET`
 - `STORAGE_ACCESS_KEY`
 - `STORAGE_SECRET_KEY`
+- `MEDIA_PUBLIC_BASE_URL`
 - `MAX_UPLOAD_SIZE`
 
 Provide an `.env.example` with placeholders. Do not commit `.env` files, credentials, tokens, or private keys. Validate configuration at startup so the application fails fast if required values are missing.

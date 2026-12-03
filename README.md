@@ -15,17 +15,18 @@ Platform edukasi pertanian modern. MVP berfokus pada artikel publik dan CMS untu
 3. Buka frontend di <http://localhost:3000>.
 4. Periksa API di <http://localhost:5000/health/live> dan readiness/database di <http://localhost:5000/health/ready>.
 
-Hentikan layanan dengan `make down`. Data PostgreSQL disimpan di named volume `postgres_data`.
+Hentikan layanan dengan `make down`. Data PostgreSQL dan object storage development disimpan pada named volume `postgres_data` dan `garage_data`.
 
 ### Menjalankan service secara terpisah
 
 - Frontend: `cd frontend && bun install --frozen-lockfile && bun run dev`
 - Backend: `cd backend && air -c .air.toml`
 - Database saja: `docker compose up -d db`
+- Object storage saja: `make storage`
 
-Backend membutuhkan `DATABASE_URL`, misalnya `postgres://hidropedia:hidropedia@localhost:5432/hidropedia?sslmode=disable` saat dijalankan di host. Di Compose, hostname database adalah `db`.
+Backend membutuhkan PostgreSQL dan object storage. Saat backend dijalankan di host, jalankan `docker compose up -d db garage`; gunakan `DATABASE_URL` dengan hostname `localhost` dan `STORAGE_ENDPOINT=http://localhost:3900`. Di Compose, hostname servicenya adalah `db` dan `garage`.
 
-API membaca `APP_ENV`, `API_PORT`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, `DB_MIN_CONNS`, `DB_MAX_CONNS`, `DB_CONNECT_TIMEOUT`, dan `DB_HEALTH_TIMEOUT` dari environment. Gunakan origin frontend yang eksplisit untuk CORS; konfigurasi production wajib menyediakannya.
+API membaca konfigurasi database, sesi, storage (`STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`), `MEDIA_PUBLIC_BASE_URL`, dan `MAX_UPLOAD_SIZE` dari environment. Compose menjalankan Garage satu node untuk development; production harus memakai layanan S3-compatible dengan HTTPS, kredensial khusus, dan redundansi/backup yang sesuai. Gunakan origin frontend yang eksplisit untuk CORS; konfigurasi production wajib menyediakannya.
 
 Setelah migrasi dan seed, buat admin pertama dengan `make admin-bootstrap ADMIN_NAME="Nama Admin" ADMIN_EMAIL="admin@example.com"`. Password diminta dua kali tanpa ditampilkan di terminal; proses bootstrap hanya berhasil jika belum ada admin.
 
