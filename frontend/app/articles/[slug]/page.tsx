@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { RelatedArticles } from "@/components/articles/related-articles";
 import { getPublicArticle, getPublicArticles } from "@/lib/api/public-content";
 import { formatDate } from "@/lib/format-date";
+import { createPageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -12,11 +13,48 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const result = await getPublicArticle(slug);
   const article = result.data;
-  if (!article) return { title: "Artikel tidak ditemukan" };
+  if (!article) {
+    return createPageMetadata({
+      title: result.unavailable
+        ? "Artikel tidak dapat dimuat"
+        : "Artikel tidak ditemukan",
+      description: "Artikel ini belum tersedia di Hidropedia.",
+      canonical: `/articles/${encodeURIComponent(slug)}`,
+      noIndex: true,
+    });
+  }
+
+  const title = article.seo_title || article.title;
+  const description =
+    article.seo_description ||
+    article.excerpt ||
+    `Baca panduan ${article.title} di Hidropedia.`;
+  const canonical = `/articles/${encodeURIComponent(article.slug)}`;
+  const image = article.cover_image?.url
+    ? [{ url: article.cover_image.url, alt: article.cover_image.alt_text ?? article.title }]
+    : undefined;
 
   return {
-    title: article.seo_title || article.title,
-    description: article.seo_description || article.excerpt || undefined,
+    ...createPageMetadata({ title, description, canonical }),
+    openGraph: {
+      title: `${title} | Hidropedia`,
+      description,
+      url: canonical,
+      siteName: "Hidropedia",
+      locale: "id_ID",
+      type: "article",
+      publishedTime: article.published_at ?? undefined,
+      modifiedTime: article.updated_at ?? undefined,
+      authors: article.author ? [article.author.name] : undefined,
+      tags: article.tags.map((tag) => tag.name),
+      images: image,
+    },
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: `${title} | Hidropedia`,
+      description,
+      images: image?.map((item) => item.url),
+    },
   };
 }
 
@@ -80,7 +118,7 @@ export default async function ArticleDetailsPage({ params }: Props) {
             {article.category.name}
           </Link>
         )}
-        <h1 className="mt-3 text-h1 font-bold leading-[1.08] tracking-[-0.05em] text-foreground md:text-display dark:text-dark-foreground">
+        <h1 className="mt-3 break-words text-h1 font-bold leading-[1.08] tracking-[-0.05em] text-foreground md:text-display dark:text-dark-foreground">
           {article.title}
         </h1>
         {article.excerpt && (
@@ -130,7 +168,7 @@ export default async function ArticleDetailsPage({ params }: Props) {
         {article.content ? (
           // Public API sanitizes article HTML before returning it.
           <div
-            className="text-body leading-[1.8] text-foreground [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-secondary [&_blockquote]:pl-4 [&_h2]:mb-4 [&_h2]:mt-10 [&_h2]:text-h2 [&_h2]:font-bold [&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:text-h3 [&_h3]:font-bold [&_img]:my-6 [&_img]:rounded-card [&_li]:my-2 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-5 [&_strong]:font-bold [&_ul]:my-5 [&_ul]:list-disc [&_ul]:pl-6 dark:text-dark-foreground"
+            className="text-body leading-[1.8] text-foreground [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-secondary [&_blockquote]:pl-4 [&_h2]:mb-4 [&_h2]:mt-10 [&_h2]:text-h2 [&_h2]:font-bold [&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:text-h3 [&_h3]:font-bold [&_img]:my-6 [&_img]:rounded-card [&_li]:my-2 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-5 [&_strong]:font-bold [&_ul]:my-5 [&_ul]:list-disc [&_ul]:pl-6 dark:text-dark-foreground dark:[&_a]:text-dark-primary"
             dangerouslySetInnerHTML={{ __html: article.content }}
           />
         ) : (

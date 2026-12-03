@@ -2,16 +2,19 @@ import Link from "next/link";
 import type { Category } from "@/types/content";
 
 const iconTones = [
-  "bg-surface-muted text-primary",
-  "bg-topic-olive text-warning",
-  "bg-topic-sage text-secondary",
-  "bg-topic-sky text-[#5c7097]",
+  "bg-surface-muted text-primary dark:bg-dark-surface-muted dark:text-dark-primary",
+  "bg-topic-olive text-warning dark:bg-dark-surface-muted dark:text-dark-primary",
+  "bg-topic-sage text-secondary dark:bg-dark-surface-muted dark:text-dark-primary",
+  "bg-topic-sky text-[#5c7097] dark:bg-dark-surface-muted dark:text-dark-primary",
 ];
 const symbols = ["⌁", "✳", "⌂", "↗"];
 
-type Props = { categories: Category[] };
+type Props = { categories: Category[]; hasLoadError?: boolean };
 
-export function CategorySection({ categories }: Props) {
+export function CategorySection({
+  categories,
+  hasLoadError = false,
+}: Props) {
   return (
     <section
       aria-labelledby="topics-title"
@@ -59,15 +62,22 @@ export function CategorySection({ categories }: Props) {
                       </span>
                     )}
                   </span>
-                  <span aria-hidden="true" className="ml-auto text-sm text-foreground-muted">↗</span>
+                  <span aria-hidden="true" className="ml-auto text-sm text-foreground-muted dark:text-dark-foreground-muted">↗</span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="m-0 rounded-card border border-dashed border-border p-6 text-center text-foreground-muted dark:border-dark-border dark:text-dark-foreground-muted">
-            Kategori akan muncul di sini setelah tersedia.
-          </p>
+          <div className="rounded-card border border-dashed border-border p-6 text-center dark:border-dark-border">
+            <p className="m-0 font-semibold text-foreground dark:text-dark-foreground">
+              {hasLoadError ? "Kategori belum dapat dimuat" : "Belum ada kategori"}
+            </p>
+            <p className="mt-2 text-sm text-foreground-muted dark:text-dark-foreground-muted">
+              {hasLoadError
+                ? "Koneksi ke layanan kategori sedang bermasalah. Silakan coba kembali beberapa saat lagi."
+                : "Kategori akan muncul di sini setelah tersedia."}
+            </p>
+          </div>
         )}
       </div>
     </section>

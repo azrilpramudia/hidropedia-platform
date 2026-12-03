@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicCategories } from "@/lib/api/public-content";
+import { createPageMetadata } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Kategori Pertanian",
   description:
     "Jelajahi materi Hidropedia berdasarkan kategori pertanian modern.",
-};
+  canonical: "/categories",
+});
 
 export default async function CategoriesPage() {
   const result = await getPublicCategories();

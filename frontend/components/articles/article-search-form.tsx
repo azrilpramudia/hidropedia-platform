@@ -29,6 +29,7 @@ export function ArticleSearchForm({
           type="search"
         />
         <button
+          aria-label="Cari artikel"
           className="inline-flex shrink-0 items-center gap-2 rounded-input bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-3 focus-visible:outline-accent dark:bg-dark-primary dark:text-dark-background dark:hover:bg-dark-primary-hover"
           type="submit"
         >

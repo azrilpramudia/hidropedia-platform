@@ -119,6 +119,7 @@ export async function getHomeContent(): Promise<HomeContent> {
   return {
     articles: articlesResult.data?.articles ?? [],
     categories: categoriesResult.data ?? [],
-    hasLoadError: articlesResult.unavailable || categoriesResult.unavailable,
+    articlesLoadError: articlesResult.unavailable,
+    categoriesLoadError: categoriesResult.unavailable,
   };
 }

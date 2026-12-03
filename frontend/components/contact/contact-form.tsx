@@ -87,13 +87,13 @@ export function ContactForm() {
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <label className="text-sm font-semibold text-foreground dark:text-dark-foreground" htmlFor="contact-name">
             Nama
           </label>
           <input autoComplete="name" className={fieldClass} id="contact-name" maxLength={120} name="name" required />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="text-sm font-semibold text-foreground dark:text-dark-foreground" htmlFor="contact-email">
             Email
           </label>

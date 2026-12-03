@@ -173,10 +173,10 @@ Core endpoints work, authentication/authorization is tested, and the API does no
 - [x] Pagination.
 - [x] Related articles.
 - [x] Contact form.
-- [ ] Dark mode.
-- [ ] Responsive states.
-- [ ] SEO metadata, sitemap, robots, and canonical URLs.
-- [ ] Loading, error, and empty states.
+- [x] Dark mode.
+- [x] Responsive states.
+- [x] SEO metadata, sitemap, robots, and canonical URLs.
+- [x] Loading, error, and empty states.
 
 ### Deliverables
 
@@ -353,7 +353,7 @@ Before marking the MVP as released:
 - [ ] Database and media backups are running.
 - [ ] Backup restoration has been tested.
 - [ ] Error and health monitoring are available.
-- [ ] A sitemap and SEO metadata are available.
-- [ ] A 404 page and error states are available.
+- [x] A sitemap and SEO metadata are available.
+- [x] A 404 page and error states are available.
 - [ ] The first administrator was created securely.
 - [ ] The README and deployment guide have been updated.

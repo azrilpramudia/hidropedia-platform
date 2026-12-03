@@ -49,5 +49,6 @@ export type ApiResult<T> = {
 export type HomeContent = {
   articles: Article[];
   categories: Category[];
-  hasLoadError: boolean;
+  articlesLoadError: boolean;
+  categoriesLoadError: boolean;
 };

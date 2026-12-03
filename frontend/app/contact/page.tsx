@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact/contact-form";
+import { createPageMetadata } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Kontak Hidropedia",
   description:
     "Kirim pertanyaan atau pesan kepada tim Hidropedia melalui formulir kontak.",
-};
+  canonical: "/contact",
+});
 
 export default function ContactPage() {
   return (

@@ -28,6 +28,8 @@ Backend membutuhkan PostgreSQL dan object storage. Saat backend dijalankan di ho
 
 API membaca konfigurasi database, sesi, storage (`STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`), `MEDIA_PUBLIC_BASE_URL`, dan `MAX_UPLOAD_SIZE` dari environment. Compose menjalankan Garage satu node untuk development; production harus memakai layanan S3-compatible dengan HTTPS, kredensial khusus, dan redundansi/backup yang sesuai. Gunakan origin frontend yang eksplisit untuk CORS; konfigurasi production wajib menyediakannya.
 
+Atur `NEXT_PUBLIC_SITE_URL` ke origin publik frontend (contoh: `https://hidropedia.example`) sebelum build production. Nilai ini digunakan untuk metadata, canonical URL, sitemap, dan robots; default `http://localhost:3000` hanya untuk development.
+
 Setelah migrasi dan seed, buat admin pertama dengan `make admin-bootstrap ADMIN_NAME="Nama Admin" ADMIN_EMAIL="admin@example.com"`. Password diminta dua kali tanpa ditampilkan di terminal; proses bootstrap hanya berhasil jika belum ada admin.
 
 ## Perintah pengembangan
