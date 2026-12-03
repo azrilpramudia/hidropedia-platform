@@ -1,14 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Article } from "@/types/content";
-
-function formatDate(value: string | null) {
-  if (!value) return "Artikel terbaru";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Artikel terbaru"
-    : new Intl.DateTimeFormat("id-ID", { dateStyle: "medium" }).format(date);
-}
+import { formatDate } from "@/lib/format-date";
 
 type Props = { article: Article; featured?: boolean; wide?: boolean };
 
@@ -62,7 +55,7 @@ export function ArticleCard({ article, featured = false, wide = false }: Props) 
           className="text-caption text-foreground-muted dark:text-dark-foreground-muted"
           dateTime={article.published_at ?? undefined}
         >
-          {formatDate(article.published_at)}
+          {formatDate(article.published_at, "Artikel terbaru")}
         </time>
         <h3 className={`mt-2 text-body-large font-bold leading-tight tracking-[-0.03em] text-foreground dark:text-dark-foreground ${featured ? "md:text-h3" : ""}`}>
           <Link className="no-underline hover:text-primary dark:hover:text-dark-primary" href={`/articles/${article.slug}`}>

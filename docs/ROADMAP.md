@@ -165,14 +165,14 @@ Core endpoints work, authentication/authorization is tested, and the API does no
 - [x] Set up the global layout and navigation.
 - [x] Implement design tokens.
 - [x] Landing page.
-- [ ] About page.
-- [ ] Article listing.
-- [ ] Article details.
-- [ ] Category listing/filter.
-- [ ] Search.
-- [ ] Pagination.
-- [ ] Related articles.
-- [ ] Contact form.
+- [x] About page.
+- [x] Article listing.
+- [x] Article details.
+- [x] Category listing/filter.
+- [x] Search.
+- [x] Pagination.
+- [x] Related articles.
+- [x] Contact form.
 - [ ] Dark mode.
 - [ ] Responsive states.
 - [ ] SEO metadata, sitemap, robots, and canonical URLs.
