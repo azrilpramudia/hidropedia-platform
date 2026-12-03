@@ -18,6 +18,7 @@ type Config struct {
 	DBMaxConns         int32
 	DBConnectTimeout   time.Duration
 	DBHealthTimeout    time.Duration
+	SessionTTL         time.Duration
 }
 
 func Load() (Config, error) {
@@ -69,6 +70,13 @@ func Load() (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
+	sessionTTL, err := durationEnv("SESSION_TTL", 12*time.Hour)
+	if err != nil {
+		return Config{}, err
+	}
+	if sessionTTL < 5*time.Minute || sessionTTL > 30*24*time.Hour {
+		return Config{}, fmt.Errorf("SESSION_TTL must be between 5 minutes and 30 days")
+	}
 
 	return Config{
 		AppEnv:             appEnv,
@@ -79,6 +87,7 @@ func Load() (Config, error) {
 		DBMaxConns:         maxConns,
 		DBConnectTimeout:   connectTimeout,
 		DBHealthTimeout:    healthTimeout,
+		SessionTTL:         sessionTTL,
 	}, nil
 }
 

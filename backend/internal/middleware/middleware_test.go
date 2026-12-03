@@ -2,15 +2,25 @@ package middleware
 
 import (
 	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/azrilpramudia/hidropedia-platform/internal/modules/auth"
 	"github.com/gin-gonic/gin"
 )
+
+type fakeAuthenticator struct{ principal auth.Principal }
+
+func (f fakeAuthenticator) AuthenticateSession(context.Context, string) (auth.Principal, error) {
+	return f.principal, nil
+}
 
 func testLogger(output *bytes.Buffer) *slog.Logger {
 	return slog.New(slog.NewJSONHandler(output, nil))
@@ -60,6 +70,9 @@ func TestCORSAllowsOriginAndRejectsDisallowedPreflight(t *testing.T) {
 	if allowedResponse.Header().Get("Access-Control-Allow-Origin") != "https://hidropedia.example" {
 		t.Fatalf("allowed origin header missing: %v", allowedResponse.Header())
 	}
+	if allowedResponse.Header().Get("Access-Control-Allow-Credentials") != "true" {
+		t.Fatalf("credentialed CORS header missing: %v", allowedResponse.Header())
+	}
 
 	disallowed := httptest.NewRequest(http.MethodOptions, "/resource", nil)
 	disallowed.Header.Set("Origin", "https://untrusted.example")
@@ -91,5 +104,77 @@ func TestRecoveryReturnsSanitizedError(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "recovered HTTP handler panic") {
 		t.Fatalf("structured recovery log missing: %s", logs.String())
+	}
+}
+
+func TestAuthenticationRoleAndCSRFGuards(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	csrfToken := "csrf-test-token"
+	csrfHash := sha256.Sum256([]byte(csrfToken))
+	principal := auth.Principal{ID: "editor-id", Roles: []string{"editor"}, CSRFTokenHash: csrfHash[:]}
+	router := gin.New()
+	router.Use(RequireAuthentication(fakeAuthenticator{principal: principal}, "session", slog.New(slog.DiscardHandler)))
+	router.POST("/admin", RequireCSRF("csrf"), RequireRole("admin"), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	missingToken := httptest.NewRequest(http.MethodPost, "/admin", nil)
+	missingToken.AddCookie(&http.Cookie{Name: "session", Value: "opaque"})
+	missingResponse := httptest.NewRecorder()
+	router.ServeHTTP(missingResponse, missingToken)
+	if missingResponse.Code != http.StatusForbidden {
+		t.Fatalf("missing CSRF status=%d, want 403", missingResponse.Code)
+	}
+
+	csrfRequest := httptest.NewRequest(http.MethodPost, "/admin", nil)
+	csrfRequest.AddCookie(&http.Cookie{Name: "session", Value: "opaque"})
+	csrfRequest.AddCookie(&http.Cookie{Name: "csrf", Value: csrfToken})
+	csrfRequest.Header.Set("X-CSRF-Token", csrfToken)
+	csrfResponse := httptest.NewRecorder()
+	router.ServeHTTP(csrfResponse, csrfRequest)
+	if csrfResponse.Code != http.StatusForbidden {
+		t.Fatalf("editor role status=%d, want 403", csrfResponse.Code)
+	}
+
+	principal.Roles = []string{"admin"}
+	adminRouter := gin.New()
+	adminRouter.Use(RequireAuthentication(fakeAuthenticator{principal: principal}, "session", slog.New(slog.DiscardHandler)))
+	adminRouter.POST("/admin", RequireCSRF("csrf"), RequireRole("admin"), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	adminRequest := httptest.NewRequest(http.MethodPost, "/admin", nil)
+	adminRequest.AddCookie(&http.Cookie{Name: "session", Value: "opaque"})
+	adminRequest.AddCookie(&http.Cookie{Name: "csrf", Value: csrfToken})
+	adminRequest.Header.Set("X-CSRF-Token", csrfToken)
+	adminResponse := httptest.NewRecorder()
+	adminRouter.ServeHTTP(adminResponse, adminRequest)
+	if adminResponse.Code != http.StatusNoContent {
+		t.Fatalf("admin request status=%d, want 204", adminResponse.Code)
+	}
+}
+
+func TestLoginRateLimitAndTrustedOrigin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	limiter := NewLoginRateLimiter(2, time.Hour)
+	router.POST("/login", RequireTrustedOrigin([]string{"https://hidropedia.example"}), limiter.Middleware(), func(c *gin.Context) {
+		c.Status(http.StatusUnauthorized)
+	})
+
+	for attempt := 1; attempt <= 3; attempt++ {
+		request := httptest.NewRequest(http.MethodPost, "/login", nil)
+		request.Header.Set("Origin", "https://hidropedia.example")
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, request)
+		wantStatus := http.StatusUnauthorized
+		if attempt == 3 {
+			wantStatus = http.StatusTooManyRequests
+		}
+		if response.Code != wantStatus {
+			t.Fatalf("attempt %d status=%d, want %d", attempt, response.Code, wantStatus)
+		}
+	}
+
+	missingOrigin := httptest.NewRequest(http.MethodPost, "/login", nil)
+	missingOriginResponse := httptest.NewRecorder()
+	router.ServeHTTP(missingOriginResponse, missingOrigin)
+	if missingOriginResponse.Code != http.StatusForbidden {
+		t.Fatalf("missing origin status=%d, want 403", missingOriginResponse.Code)
 	}
 }

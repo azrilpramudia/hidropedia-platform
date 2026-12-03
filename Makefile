@@ -1,4 +1,4 @@
-.PHONY: dev down logs frontend backend db migrate-up migrate-down migrate-version seed fmt lint
+.PHONY: dev down logs frontend backend db migrate-up migrate-down migrate-version seed admin-bootstrap fmt lint
 
 dev:
 	docker compose up --build
@@ -29,6 +29,9 @@ migrate-version:
 
 seed:
 	docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < backend/seeds/dev.sql
+
+admin-bootstrap:
+	docker compose exec backend go run ./cmd/admin-bootstrap -name "$(ADMIN_NAME)" -email "$(ADMIN_EMAIL)"
 
 fmt:
 	find backend -name '*.go' -exec gofmt -w {} +
