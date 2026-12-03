@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+
+# Go
+backend/tmp/
+backend/vendor/
+
+# Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Local tooling
+.DS_Store

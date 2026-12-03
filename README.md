@@ -1,0 +1,36 @@
+# Hidropedia
+
+Platform edukasi pertanian modern. MVP berfokus pada artikel publik dan CMS untuk administrator.
+
+## Tech stack
+
+- Frontend: Next.js, TypeScript, Tailwind CSS
+- Backend: Go, Gin, PostgreSQL
+- Development: Docker Compose, Air, Make
+
+## Menjalankan lingkungan lokal
+
+1. Salin `.env.example` menjadi `.env` dan sesuaikan nilainya bila diperlukan.
+2. Jalankan `make dev` (atau `docker compose up --build`).
+3. Buka frontend di <http://localhost:3000>.
+4. Periksa API di <http://localhost:8080/health/live> dan readiness/database di <http://localhost:8080/health/ready>.
+
+Hentikan layanan dengan `make down`. Data PostgreSQL disimpan di named volume `postgres_data`.
+
+### Menjalankan service secara terpisah
+
+- Frontend: `cd frontend && bun install --frozen-lockfile && bun run dev`
+- Backend: `cd backend && air -c .air.toml`
+- Database saja: `docker compose up -d db`
+
+Backend membutuhkan `DATABASE_URL`, misalnya `postgres://hidropedia:hidropedia@localhost:5432/hidropedia?sslmode=disable` saat dijalankan di host. Di Compose, hostname database adalah `db`.
+
+## Perintah pengembangan
+
+- `make dev`: build dan jalankan semua service dengan Compose.
+- `make down`: hentikan service.
+- `make logs`: ikuti log Compose.
+- `make fmt`: format kode Go.
+- `make lint`: jalankan ESLint dan `go vet`.
+
+Dokumen produk dan kontrak ada di [`docs/`](docs/). Lingkup kerja bertahap tercatat di [`docs/ROADMAP.md`](docs/ROADMAP.md).
