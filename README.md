@@ -13,7 +13,7 @@ Platform edukasi pertanian modern. MVP berfokus pada artikel publik dan CMS untu
 1. Salin `.env.example` menjadi `.env` dan sesuaikan nilainya bila diperlukan.
 2. Jalankan `make dev` (atau `docker compose up --build`).
 3. Buka frontend di <http://localhost:3000>.
-4. Periksa API di <http://localhost:8080/health/live> dan readiness/database di <http://localhost:8080/health/ready>.
+4. Periksa API di <http://localhost:5000/health/live> dan readiness/database di <http://localhost:5000/health/ready>.
 
 Hentikan layanan dengan `make down`. Data PostgreSQL disimpan di named volume `postgres_data`.
 
@@ -30,7 +30,13 @@ Backend membutuhkan `DATABASE_URL`, misalnya `postgres://hidropedia:hidropedia@l
 - `make dev`: build dan jalankan semua service dengan Compose.
 - `make down`: hentikan service.
 - `make logs`: ikuti log Compose.
+- `make migrate-up`: jalankan migrasi yang belum diterapkan.
+- `make migrate-down`: rollback satu migrasi terakhir di lingkungan lokal.
+- `make migrate-version`: tampilkan versi migrasi database.
+- `make seed`: tambahkan role, kategori, dan tag awal untuk pengembangan.
 - `make fmt`: format kode Go.
 - `make lint`: jalankan ESLint dan `go vet`.
+
+Migrasi SQL berpasangan ada di `backend/migrations/`. Setelah menjalankan migrasi pada database kosong, jalankan `make seed` untuk data awal pengembangan. Jangan menjalankan rollback pada database yang menyimpan data penting.
 
 Dokumen produk dan kontrak ada di [`docs/`](docs/). Lingkup kerja bertahap tercatat di [`docs/ROADMAP.md`](docs/ROADMAP.md).
