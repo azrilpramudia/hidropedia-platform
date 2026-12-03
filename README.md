@@ -25,6 +25,8 @@ Hentikan layanan dengan `make down`. Data PostgreSQL disimpan di named volume `p
 
 Backend membutuhkan `DATABASE_URL`, misalnya `postgres://hidropedia:hidropedia@localhost:5432/hidropedia?sslmode=disable` saat dijalankan di host. Di Compose, hostname database adalah `db`.
 
+API membaca `APP_ENV`, `API_PORT`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, `DB_MIN_CONNS`, `DB_MAX_CONNS`, `DB_CONNECT_TIMEOUT`, dan `DB_HEALTH_TIMEOUT` dari environment. Gunakan origin frontend yang eksplisit untuk CORS; konfigurasi production wajib menyediakannya.
+
 ## Perintah pengembangan
 
 - `make dev`: build dan jalankan semua service dengan Compose.

@@ -108,14 +108,14 @@ Recommended implementation order:
 
 ### 3.1 Foundation
 
-- [ ] Configuration loader.
-- [ ] Database connection and pool.
-- [ ] Structured logger.
-- [ ] Error response helper.
-- [ ] Request ID middleware.
-- [ ] CORS middleware.
-- [ ] Recovery middleware.
-- [ ] Health/readiness endpoint.
+- [x] Configuration loader.
+- [x] Database connection and pool.
+- [x] Structured logger.
+- [x] Error response helper.
+- [x] Request ID middleware.
+- [x] CORS middleware.
+- [x] Recovery middleware.
+- [x] Health/readiness endpoint.
 
 ### 3.2 Authentication
 

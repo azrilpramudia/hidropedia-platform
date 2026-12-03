@@ -2,60 +2,75 @@ package main
 
 import (
 	"context"
-	"database/sql"
-	"log"
+	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
+	"github.com/azrilpramudia/hidropedia-platform/internal/config"
+	"github.com/azrilpramudia/hidropedia-platform/internal/handler/health"
+	"github.com/azrilpramudia/hidropedia-platform/internal/platform/database"
+	"github.com/azrilpramudia/hidropedia-platform/internal/platform/logger"
+	"github.com/azrilpramudia/hidropedia-platform/internal/routes"
 	"github.com/gin-gonic/gin"
-	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
-	port := env("API_PORT", "8080")
-	databaseURL := os.Getenv("DATABASE_URL")
-
-	var db *sql.DB
-	if databaseURL != "" {
-		var err error
-		db, err = sql.Open("pgx", databaseURL)
-		if err != nil {
-			log.Fatalf("open database: %v", err)
-		}
-		defer db.Close()
-	}
-
-	router := gin.New()
-	if err := router.SetTrustedProxies(nil); err != nil {
-		log.Fatalf("configure trusted proxies: %v", err)
-	}
-	router.Use(gin.Logger(), gin.Recovery())
-	router.GET("/health/live", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
-	})
-	router.GET("/health/ready", func(c *gin.Context) {
-		if db == nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready", "reason": "database is not configured"})
-			return
-		}
-		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
-		defer cancel()
-		if err := db.PingContext(ctx); err != nil {
-			c.JSON(http.StatusServiceUnavailable, gin.H{"status": "not_ready", "reason": "database unavailable"})
-			return
-		}
-		c.JSON(http.StatusOK, gin.H{"status": "ready"})
-	})
-
-	if err := router.Run(":" + port); err != nil {
-		log.Fatalf("start API: %v", err)
+	if err := run(); err != nil {
+		slog.Error("API stopped", "error", err)
+		os.Exit(1)
 	}
 }
 
-func env(key, fallback string) string {
-	if value := os.Getenv(key); value != "" {
-		return value
+func run() error {
+	appLogger := logger.New()
+	slog.SetDefault(appLogger)
+	appConfig, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("load configuration: %w", err)
 	}
-	return fallback
+	gin.SetMode(gin.ReleaseMode)
+
+	pool, err := database.NewPool(appConfig)
+	if err != nil {
+		return fmt.Errorf("connect to database: %w", err)
+	}
+	defer pool.Close()
+
+	api, err := routes.New(appLogger, appConfig.CORSAllowedOrigins, health.NewHandler(pool, appConfig.DBHealthTimeout, appLogger))
+	if err != nil {
+		return fmt.Errorf("configure routes: %w", err)
+	}
+	server := &http.Server{
+		Addr:              ":" + appConfig.APIPort,
+		Handler:           api,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	shutdownCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	serverErrors := make(chan error, 1)
+	go func() {
+		appLogger.Info("API listening", "address", server.Addr, "environment", appConfig.AppEnv)
+		serverErrors <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-serverErrors:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return fmt.Errorf("serve API: %w", err)
+	case <-shutdownCtx.Done():
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := server.Shutdown(ctx); err != nil {
+			return fmt.Errorf("shutdown API: %w", err)
+		}
+		appLogger.Info("API shutdown completed")
+		return nil
+	}
 }
