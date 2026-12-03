@@ -215,7 +215,7 @@ Contoh login request:
 }
 ```
 
-If using HttpOnly cookies, the login response sets a secure cookie and the body contains only account information and status. Do not expose sensitive tokens to JavaScript unless necessary.
+Login sets an opaque server-side session token in an `HttpOnly`, `SameSite=Strict` cookie. Production also sets `Secure`; the raw session token is never returned in JSON. The response includes the account and a CSRF token, which the frontend sends as `X-CSRF-Token` for authenticated mutation requests. Refresh rotates the session and CSRF cookies. Logout revokes the session and clears both cookies.
 
 Contoh `/auth/me`:
 
@@ -225,7 +225,8 @@ Contoh `/auth/me`:
     "id": "uuid",
     "name": "Hidropedia Admin",
     "email": "admin@example.com",
-    "roles": ["admin"]
+    "roles": ["admin"],
+    "csrf_token": "opaque-csrf-token"
   }
 }
 ```
@@ -236,8 +237,10 @@ Security:
 - Apply rate limiting.
 - Use strong password hashing.
 - Limit login attempts.
-- Refresh tokens must be revocable and rotatable.
-- Logout must revoke the associated session/refresh token.
+- Session tokens must be hashed in storage, rotated on refresh, and revoked on logout.
+- Login requests must come from a configured allowed origin.
+- Authenticated mutation requests require a session-bound CSRF token in `X-CSRF-Token`.
+- Store only a hash of the opaque session token in the database.
 
 ## 6. Admin Endpoints
 
@@ -395,6 +398,9 @@ Uploads use `multipart/form-data`. Configure the file size, MIME type, extension
 | `FILE_TOO_LARGE`         | File exceeds the size limit |
 | `UNSUPPORTED_MEDIA_TYPE` | Unsupported file format     |
 | `RATE_LIMITED`           | Too many requests           |
+| `CSRF_VALIDATION_FAILED` | Missing or invalid CSRF token  |
+| `ORIGIN_DENIED`          | Request origin is not allowed  |
+| `CORS_ORIGIN_DENIED`     | CORS preflight origin is denied |
 | `INTERNAL_ERROR`         | Internal error              |
 
 ## 10. Security Requirements

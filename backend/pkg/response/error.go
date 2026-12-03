@@ -18,6 +18,15 @@ type ErrorEnvelope struct {
 	RequestID string       `json:"request_id"`
 }
 
+type SuccessEnvelope struct {
+	Data any `json:"data"`
+	Meta any `json:"meta"`
+}
+
+func WriteSuccess(c *gin.Context, status int, data any) {
+	c.JSON(status, SuccessEnvelope{Data: data, Meta: nil})
+}
+
 func WriteError(c *gin.Context, status int, code, message string, details []FieldError) {
 	if details == nil {
 		details = []FieldError{}

@@ -34,7 +34,7 @@
 - [x] Review the modular monolith architecture.
 - [ ] Finalize the ERD and relationship rules.
 - [ ] Finalize endpoints and response formats.
-- [ ] Choose an authentication approach.
+- [x] Choose an authentication approach (opaque server-side sessions).
 - [ ] Choose media storage.
 - [x] Define the MVP scope and deferred features.
 
@@ -86,7 +86,7 @@ A documented command or set of steps starts the development environment, and the
 - [x] Create migrations for articles and article_tags.
 - [x] Create the media migration.
 - [x] Create the contacts migration.
-- [ ] Create a refresh_tokens migration if needed (deferred until the authentication approach is chosen).
+- [x] Create a refresh_tokens migration if needed (not needed; sessions use a dedicated table).
 - [x] Add foreign keys, unique constraints, and check constraints.
 - [x] Add indexes.
 - [x] Create development seed data.
@@ -119,14 +119,14 @@ Recommended implementation order:
 
 ### 3.2 Authentication
 
-- [ ] Admin bootstrap process.
-- [ ] Password hashing.
-- [ ] Login.
-- [ ] Refresh/session handling.
-- [ ] Logout.
-- [ ] Current user endpoint.
-- [ ] Authentication middleware.
-- [ ] Authorization middleware.
+- [x] Admin bootstrap process.
+- [x] Password hashing.
+- [x] Login.
+- [x] Refresh/session handling.
+- [x] Logout.
+- [x] Current user endpoint.
+- [x] Authentication middleware.
+- [x] Authorization middleware.
 
 ### 3.3 Content API
 

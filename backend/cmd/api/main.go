@@ -13,6 +13,7 @@ import (
 
 	"github.com/azrilpramudia/hidropedia-platform/internal/config"
 	"github.com/azrilpramudia/hidropedia-platform/internal/handler/health"
+	"github.com/azrilpramudia/hidropedia-platform/internal/modules/auth"
 	"github.com/azrilpramudia/hidropedia-platform/internal/platform/database"
 	"github.com/azrilpramudia/hidropedia-platform/internal/platform/logger"
 	"github.com/azrilpramudia/hidropedia-platform/internal/routes"
@@ -41,7 +42,9 @@ func run() error {
 	}
 	defer pool.Close()
 
-	api, err := routes.New(appLogger, appConfig.CORSAllowedOrigins, health.NewHandler(pool, appConfig.DBHealthTimeout, appLogger))
+	authService := auth.NewService(auth.NewPostgresRepository(pool), appConfig.SessionTTL)
+	authHandler := auth.NewHTTPHandler(authService, appLogger, appConfig.AppEnv == "production")
+	api, err := routes.New(appLogger, appConfig.CORSAllowedOrigins, health.NewHandler(pool, appConfig.DBHealthTimeout, appLogger), authHandler, authService, appConfig.AppEnv == "production")
 	if err != nil {
 		return fmt.Errorf("configure routes: %w", err)
 	}

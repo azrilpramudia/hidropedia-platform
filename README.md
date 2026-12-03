@@ -27,6 +27,8 @@ Backend membutuhkan `DATABASE_URL`, misalnya `postgres://hidropedia:hidropedia@l
 
 API membaca `APP_ENV`, `API_PORT`, `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, `DB_MIN_CONNS`, `DB_MAX_CONNS`, `DB_CONNECT_TIMEOUT`, dan `DB_HEALTH_TIMEOUT` dari environment. Gunakan origin frontend yang eksplisit untuk CORS; konfigurasi production wajib menyediakannya.
 
+Setelah migrasi dan seed, buat admin pertama dengan `make admin-bootstrap ADMIN_NAME="Nama Admin" ADMIN_EMAIL="admin@example.com"`. Password diminta dua kali tanpa ditampilkan di terminal; proses bootstrap hanya berhasil jika belum ada admin.
+
 ## Perintah pengembangan
 
 - `make dev`: build dan jalankan semua service dengan Compose.

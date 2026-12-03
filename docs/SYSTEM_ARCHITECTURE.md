@@ -24,6 +24,7 @@ This document describes Hidropedia's system components, each component's respons
 | Automation         | Makefile             | Consolidates common commands                        |
 | Container          | Docker + Compose     | Consistent environments                             |
 | API contract       | OpenAPI/Swagger      | API documentation and contract                      |
+| Authentication     | Server-side sessions | Revocable opaque session IDs in HttpOnly cookies    |
 
 ## 3. High-Level Architecture
 
@@ -87,7 +88,7 @@ Stores:
 - Categories and tags.
 - Media metadata.
 - Contact messages.
-- Refresh tokens/sessions if using database-backed tokens.
+- Opaque admin sessions and CSRF token hashes.
 
 ### 4.4 Object storage
 
@@ -218,20 +219,9 @@ For SEO-sensitive public pages, Next.js can fetch data server-side. Dashboard in
 
 ## 9. Authentication Architecture
 
-The MVP has administrator accounts only.
+The MVP has administrator accounts only and uses opaque, server-side sessions. The browser receives a cryptographically random session token in an `HttpOnly`, `SameSite=Strict` cookie. Production cookies are `Secure`; local HTTP development uses a non-secure development cookie name. Only a SHA-256 token hash is stored in PostgreSQL.
 
-Recommended options:
-
-- Short-lived access tokens.
-- Revocable refresh tokens stored securely.
-- For browsers, consider appropriate `HttpOnly`, `Secure`, and `SameSite` cookies.
-- If using cookie authentication, apply CSRF protection appropriate to the request pattern.
-- Avoid storing sensitive tokens in `localStorage`.
-- Hash passwords with Argon2id or bcrypt.
-- Apply rate limiting to login.
-- Revoke the refresh token/session on logout.
-
-Make a final decision between JWT and server-side sessions before implementing authentication. Do not combine the two approaches without a clear need.
+Session refresh rotates both the session token and its CSRF token. Logout revokes the server-side session. Mutating authenticated requests require a session-bound CSRF token and an allowed origin. Login is rate-limited and validates the request origin. Passwords use Argon2id with parameters at or above the documented OWASP minimum. Do not store authentication tokens in browser storage.
 
 ## 10. Media Upload Architecture
 
@@ -265,9 +255,9 @@ Use environment variables for:
 - `APP_ENV`
 - `API_PORT`
 - `DATABASE_URL`
-- `JWT_SECRET` or the related session secret
 - `FRONTEND_URL`
 - `CORS_ALLOWED_ORIGINS`
+- `SESSION_TTL`
 - `STORAGE_ENDPOINT`
 - `STORAGE_BUCKET`
 - `STORAGE_ACCESS_KEY`
@@ -325,7 +315,6 @@ For an initial deployment, a single VPS may be sufficient if resources and backu
 
 ## 17. Decisions to Revisit
 
-- Whether to use JWT or session cookies.
 - Provider object storage.
 - Whether the MVP needs an editor role.
 - Whether articles need autosave.

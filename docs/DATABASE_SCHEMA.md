@@ -28,7 +28,7 @@ erDiagram
     ROLES ||--o{ USER_ROLES : grants
     ARTICLES o|--o| MEDIA : cover
     USERS o|--o{ MEDIA : uploads
-    USERS o|--o{ REFRESH_TOKENS : owns
+    USERS o|--o{ SESSIONS : owns
 
     USERS {
         uuid id PK
@@ -99,10 +99,11 @@ erDiagram
         varchar status
         timestamptz created_at
     }
-    REFRESH_TOKENS {
+    SESSIONS {
         uuid id PK
         uuid user_id FK
-        varchar token_hash
+        bytea token_hash UK
+        bytea csrf_token_hash
         timestamptz expires_at
         timestamptz revoked_at
         timestamptz created_at
@@ -240,20 +241,21 @@ Composite primary key: `(article_id, tag_id)`.
 
 Add rate limiting and spam protection in the API. Do not store unnecessary data.
 
-### 3.10 `refresh_tokens`
+### 3.10 `sessions`
 
-Used if the system chooses refresh-token authentication.
+Stores opaque server-side admin sessions. The browser receives the raw session token only in an HttpOnly cookie; the database stores its SHA-256 hash. The CSRF token hash binds a submitted CSRF token to the session.
 
-| Kolom      | Tipe        | Aturan      |
-| ---------- | ----------- | ----------- |
-| id         | UUID        | PK          |
-| user_id    | UUID        | FK users.id |
-| token_hash | TEXT        | NOT NULL    |
-| expires_at | TIMESTAMPTZ | NOT NULL    |
-| revoked_at | TIMESTAMPTZ | NULL        |
-| created_at | TIMESTAMPTZ | NOT NULL    |
+| Column          | Type        | Constraints                       |
+| --------------- | ----------- | --------------------------------- |
+| id              | UUID        | PK                                |
+| user_id         | UUID        | FK users.id, ON DELETE CASCADE    |
+| token_hash      | BYTEA       | UNIQUE, exactly 32 bytes          |
+| csrf_token_hash | BYTEA       | NOT NULL, exactly 32 bytes        |
+| expires_at      | TIMESTAMPTZ | NOT NULL, later than created_at   |
+| revoked_at      | TIMESTAMPTZ | NULL                              |
+| created_at      | TIMESTAMPTZ | NOT NULL                          |
 
-Store the token hash, not the raw refresh token. Rotate tokens and revoke them on logout or suspicious activity.
+Rotate the session and CSRF tokens at refresh. Revoke the active session on logout. Cookies use `HttpOnly`, `SameSite=Strict`, `Path=/`, and `Secure` in production.
 
 ## 4. Index Recommendations
 
@@ -268,7 +270,7 @@ Initial indexes:
 - `tags(slug)` unique.
 - `article_tags(tag_id, article_id)`.
 - `contacts(status, created_at DESC)`.
-- `refresh_tokens(user_id, expires_at)`.
+- `sessions(user_id, expires_at DESC)`.
 
 For article search:
 
