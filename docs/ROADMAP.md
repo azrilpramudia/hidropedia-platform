@@ -150,9 +150,9 @@ Recommended implementation order:
 
 ### Deliverables
 
-- MVP REST API.
-- OpenAPI/Swagger documentation.
-- Backend unit and integration tests.
+- [x] MVP REST API.
+- [x] OpenAPI/Swagger documentation (`docs/openapi.yaml`).
+- [x] Backend unit and integration tests.
 
 ### Exit criteria
 
