@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Article } from "@/types/content";
-import { ArticleCard } from "./article-card";
+import { ArticleCard } from "@/components/articles/article-card";
 
 type Props = { articles: Article[]; hasLoadError: boolean };
 
