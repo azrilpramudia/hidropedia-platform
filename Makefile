@@ -1,4 +1,4 @@
-.PHONY: dev down logs frontend backend db fmt lint
+.PHONY: dev down logs frontend backend db migrate-up migrate-down migrate-version seed fmt lint
 
 dev:
 	docker compose up --build
@@ -17,6 +17,18 @@ backend:
 
 db:
 	docker compose up -d db
+
+migrate-up:
+	docker compose run --rm migrate up
+
+migrate-down:
+	docker compose run --rm migrate down 1
+
+migrate-version:
+	docker compose run --rm migrate version
+
+seed:
+	docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"' < backend/seeds/dev.sql
 
 fmt:
 	find backend -name '*.go' -exec gofmt -w {} +

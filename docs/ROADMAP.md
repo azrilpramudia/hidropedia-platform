@@ -31,12 +31,12 @@
 
 - [ ] Review and finalize the PRD.
 - [ ] Finalize design tokens and wireframes.
-- [ ] Review the modular monolith architecture.
+- [x] Review the modular monolith architecture.
 - [ ] Finalize the ERD and relationship rules.
 - [ ] Finalize endpoints and response formats.
 - [ ] Choose an authentication approach.
 - [ ] Choose media storage.
-- [ ] Define the MVP scope and deferred features.
+- [x] Define the MVP scope and deferred features.
 
 ### Deliverables
 
@@ -55,8 +55,6 @@ The team/developer understands the MVP scope, and any unresolved critical decisi
 
 ### Tasks
 
-- [ ] Create the repository and branch strategy.
-- [ ] Create frontend, backend, infra, and docs directories.
 - [x] Set up Next.js + TypeScript.
 - [x] Set up Tailwind CSS.
 - [x] Set up the Go module and Gin.
@@ -82,17 +80,17 @@ A documented command or set of steps starts the development environment, and the
 
 ### Tasks
 
-- [ ] Create migrations for users and roles.
-- [ ] Create the user_roles migration.
-- [ ] Create migrations for categories and tags.
-- [ ] Create migrations for articles and article_tags.
-- [ ] Create the media migration.
-- [ ] Create the contacts migration.
-- [ ] Create a refresh_tokens migration if needed.
-- [ ] Add foreign keys, unique constraints, and check constraints.
-- [ ] Add indexes.
-- [ ] Create development seed data.
-- [ ] Test migrations against an empty database.
+- [x] Create migrations for users and roles.
+- [x] Create the user_roles migration.
+- [x] Create migrations for categories and tags.
+- [x] Create migrations for articles and article_tags.
+- [x] Create the media migration.
+- [x] Create the contacts migration.
+- [ ] Create a refresh_tokens migration if needed (deferred until the authentication approach is chosen).
+- [x] Add foreign keys, unique constraints, and check constraints.
+- [x] Add indexes.
+- [x] Create development seed data.
+- [x] Test migrations against an empty database.
 
 ### Deliverables
 
@@ -282,16 +280,16 @@ The website is accessible over HTTPS, administrators can manage articles, visito
 
 Estimate for one developer working incrementally:
 
-| Week   | Focus                                               |
-| ------ | --------------------------------------------------- |
-| 1      | Planning, design, architecture, ERD, API contract   |
-| 2      | Repository, environment, Docker, database migration |
-| 3–4    | Backend foundation, auth, article/category/tag API  |
-| 5      | Media and contact API                               |
-| 6–7    | Public frontend                                     |
-| 8–9    | Admin CMS                                           |
-| 10     | Testing, security, accessibility, bug fixing        |
-| 11     | Deployment, backup, final documentation              |
+| Week | Focus                                               |
+| ---- | --------------------------------------------------- |
+| 1    | Planning, design, architecture, ERD, API contract   |
+| 2    | Repository, environment, Docker, database migration |
+| 3–4  | Backend foundation, auth, article/category/tag API  |
+| 5    | Media and contact API                               |
+| 6–7  | Public frontend                                     |
+| 8–9  | Admin CMS                                           |
+| 10   | Testing, security, accessibility, bug fixing        |
+| 11   | Deployment, backup, final documentation             |
 
 This timeline is not a fixed commitment. Changes to the design, article editor, and storage can affect the duration.
 
