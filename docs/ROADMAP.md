@@ -57,15 +57,15 @@ The team/developer understands the MVP scope, and any unresolved critical decisi
 
 - [ ] Create the repository and branch strategy.
 - [ ] Create frontend, backend, infra, and docs directories.
-- [ ] Set up Next.js + TypeScript.
-- [ ] Set up Tailwind CSS.
-- [ ] Set up the Go module and Gin.
-- [ ] Set up Air.
-- [ ] Set up the Makefile.
-- [ ] Set up PostgreSQL through Docker Compose.
-- [ ] Create `.env.example`.
-- [ ] Add linting and formatting.
-- [ ] Add a health endpoint.
+- [x] Set up Next.js + TypeScript.
+- [x] Set up Tailwind CSS.
+- [x] Set up the Go module and Gin.
+- [x] Set up Air.
+- [x] Set up the Makefile.
+- [x] Set up PostgreSQL through Docker Compose.
+- [x] Create `.env.example`.
+- [x] Add linting and formatting.
+- [x] Add a health endpoint.
 
 ### Deliverables
 
