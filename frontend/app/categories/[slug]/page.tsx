@@ -5,6 +5,7 @@ import { ArticleSearchForm } from "@/components/articles/article-search-form";
 import { ArticleGrid } from "@/components/articles/article-grid";
 import { Pagination } from "@/components/articles/pagination";
 import { getPublicCategory } from "@/lib/api/public-content";
+import { createPageMetadata } from "@/lib/seo/page-metadata";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -20,16 +21,31 @@ function safePage(value?: string | string[]) {
   return Number.isInteger(page) && page > 0 ? Math.min(page, 100_000) : 1;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+export async function generateMetadata({
+  params,
+  searchParams,
+}: Props): Promise<Metadata> {
+  const [{ slug }, search] = await Promise.all([params, searchParams]);
   const result = await getPublicCategory(slug);
   const category = result.data?.category;
-  if (!category) return { title: "Kategori tidak ditemukan" };
+  if (!category) {
+    return createPageMetadata({
+      title: result.unavailable
+        ? "Kategori tidak dapat dimuat"
+        : "Kategori tidak ditemukan",
+      description: "Kategori ini belum tersedia di Hidropedia.",
+      canonical: `/categories/${encodeURIComponent(slug)}`,
+      noIndex: true,
+    });
+  }
 
-  return {
+  const query = (firstValue(search.q) ?? "").trim();
+  return createPageMetadata({
     title: category.name,
     description: category.description || `Jelajahi artikel dalam kategori ${category.name}.`,
-  };
+    canonical: `/categories/${encodeURIComponent(category.slug)}`,
+    noIndex: Boolean(query || safePage(search.page) > 1),
+  });
 }
 
 export default async function CategoryDetailsPage({ params, searchParams }: Props) {
@@ -60,7 +76,7 @@ export default async function CategoryDetailsPage({ params, searchParams }: Prop
 
   return (
     <section className="mx-auto w-[calc(100%-2rem)] max-w-content py-10 md:w-[calc(100%-4rem)] md:py-16 xl:w-[calc(100%-5rem)]">
-      <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-sm text-foreground-muted dark:text-dark-foreground-muted">
+      <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-sm text-foreground-muted dark:text-dark-foreground-muted">
         <Link className="no-underline hover:text-primary dark:hover:text-dark-primary" href="/">
           Beranda
         </Link>
@@ -78,7 +94,7 @@ export default async function CategoryDetailsPage({ params, searchParams }: Prop
         <span className="text-caption font-bold uppercase tracking-[0.14em] text-secondary">
           Kategori
         </span>
-        <h1 className="mt-3 text-h1 font-bold leading-[1.08] tracking-[-0.05em] text-foreground dark:text-dark-foreground">
+        <h1 className="mt-3 break-words text-h1 font-bold leading-[1.08] tracking-[-0.05em] text-foreground dark:text-dark-foreground">
           {category.category.name}
         </h1>
         {category.category.description && (

@@ -1,11 +1,12 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import { createPageMetadata } from "@/lib/seo/page-metadata";
 
-export const metadata: Metadata = {
+export const metadata = createPageMetadata({
   title: "Tentang Hidropedia",
   description:
     "Kenali tujuan, cakupan topik, dan prinsip editorial Hidropedia sebagai platform edukasi pertanian modern.",
-};
+  canonical: "/about",
+});
 
 const topics = [
   "Hidroponik",
@@ -205,20 +206,20 @@ export default function AboutPage() {
       </section>
 
       <section className="mx-auto w-[calc(100%-2rem)] max-w-content py-12 md:w-[calc(100%-4rem)] md:py-16 xl:w-[calc(100%-5rem)]">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-card bg-primary p-6 text-white md:flex-row md:items-center md:p-10">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-card bg-primary p-6 text-white md:flex-row md:items-center md:p-10 dark:bg-dark-primary dark:text-dark-background">
           <div>
-            <span className="text-caption font-bold uppercase tracking-[0.14em] text-white/75">
+            <span className="text-caption font-bold uppercase tracking-[0.14em] text-white/75 dark:text-dark-background/75">
               Mulai menjelajah
             </span>
             <h2 className="mt-2 text-h3 font-bold leading-tight tracking-[-0.04em] md:text-h2">
               Setiap pengetahuan bisa menjadi awal.
             </h2>
-            <p className="mt-3 max-w-[560px] text-sm leading-relaxed text-white/85">
+            <p className="mt-3 max-w-[560px] text-sm leading-relaxed text-white/85 dark:text-dark-background/85">
               Kunjungi beranda untuk menemukan kategori dan bacaan yang tersedia.
             </p>
           </div>
           <Link
-            className="inline-flex shrink-0 items-center gap-2 rounded-button bg-white px-4 py-3 text-sm font-semibold text-primary no-underline hover:bg-surface-muted"
+            className="inline-flex shrink-0 items-center gap-2 rounded-button bg-white px-4 py-3 text-sm font-semibold text-primary no-underline hover:bg-surface-muted dark:bg-dark-surface dark:text-dark-primary dark:hover:bg-dark-surface-muted"
             href="/#topics-title"
           >
             Jelajahi Hidropedia <span aria-hidden="true">→</span>

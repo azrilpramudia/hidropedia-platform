@@ -50,14 +50,14 @@ export function ArticleCard({ article, featured = false, wide = false }: Props) 
           </span>
         )}
       </Link>
-      <div className={`p-4 ${wide ? "md:p-8" : ""}`}>
+      <div className={`min-w-0 p-4 ${wide ? "md:p-8" : ""}`}>
         <time
           className="text-caption text-foreground-muted dark:text-dark-foreground-muted"
           dateTime={article.published_at ?? undefined}
         >
           {formatDate(article.published_at, "Artikel terbaru")}
         </time>
-        <h3 className={`mt-2 text-body-large font-bold leading-tight tracking-[-0.03em] text-foreground dark:text-dark-foreground ${featured ? "md:text-h3" : ""}`}>
+        <h3 className={`mt-2 break-words text-body-large font-bold leading-tight tracking-[-0.03em] text-foreground dark:text-dark-foreground ${featured ? "md:text-h3" : ""}`}>
           <Link className="no-underline hover:text-primary dark:hover:text-dark-primary" href={`/articles/${article.slug}`}>
             {article.title}
           </Link>

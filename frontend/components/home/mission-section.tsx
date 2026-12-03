@@ -9,7 +9,7 @@ export function MissionSection() {
       <div className="mx-auto grid w-[calc(100%-2rem)] grid-cols-1 items-center gap-4 md:w-[calc(100%-4rem)] md:grid-cols-[70px_minmax(0,1fr)] md:gap-6 xl:w-[calc(100%-5rem)] xl:max-w-content xl:grid-cols-[100px_minmax(0,1fr)_auto]">
         <span
           aria-hidden="true"
-          className="hidden text-[84px] font-bold leading-none tracking-[-0.1em] text-primary/15 md:block"
+          className="hidden text-[84px] font-bold leading-none tracking-[-0.1em] text-primary/15 md:block dark:text-dark-primary/15"
         >
           H.
         </span>

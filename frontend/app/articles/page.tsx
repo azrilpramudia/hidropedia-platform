@@ -1,18 +1,12 @@
-import type { Metadata } from "next";
 import { ArticleGrid } from "@/components/articles/article-grid";
 import { CategoryFilters } from "@/components/articles/category-filters";
 import { ArticleSearchForm } from "@/components/articles/article-search-form";
 import { Pagination } from "@/components/articles/pagination";
+import { createPageMetadata } from "@/lib/seo/page-metadata";
 import {
   getPublicArticles,
   getPublicCategories,
 } from "@/lib/api/public-content";
-
-export const metadata: Metadata = {
-  title: "Artikel Pertanian Modern",
-  description:
-    "Jelajahi panduan hidroponik dan pertanian modern dari Hidropedia.",
-};
 
 type Props = {
   searchParams: Promise<{
@@ -29,6 +23,21 @@ function firstValue(value?: string | string[]) {
 function safePage(value?: string | string[]) {
   const page = Number.parseInt(firstValue(value) ?? "1", 10);
   return Number.isInteger(page) && page > 0 ? Math.min(page, 100_000) : 1;
+}
+
+export async function generateMetadata({ searchParams }: Props) {
+  const params = await searchParams;
+  const query = (firstValue(params.q) ?? "").trim();
+
+  return createPageMetadata({
+    title: "Artikel Pertanian Modern",
+    description:
+      "Jelajahi panduan hidroponik dan pertanian modern dari Hidropedia.",
+    canonical: "/articles",
+    noIndex: Boolean(
+      firstValue(params.category) || query || safePage(params.page) > 1,
+    ),
+  });
 }
 
 export default async function ArticlesPage({ searchParams }: Props) {
@@ -52,7 +61,7 @@ export default async function ArticlesPage({ searchParams }: Props) {
         <span className="text-caption font-bold uppercase tracking-[0.14em] text-secondary">
           Ruang belajar
         </span>
-        <h1 className="mt-3 text-h1 font-bold leading-[1.08] tracking-[-0.05em] text-foreground dark:text-dark-foreground">
+        <h1 className="mt-3 break-words text-h1 font-bold leading-[1.08] tracking-[-0.05em] text-foreground dark:text-dark-foreground">
           {query
             ? selectedCategory
               ? `Hasil pencarian di ${selectedCategory.name}`
